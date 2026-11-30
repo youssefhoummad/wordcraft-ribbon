@@ -16,6 +16,17 @@ jobs:
           git -C ../craft-libs checkout 7097741460d683b4ddf1ba78026e7759f2d5ee21
           git -C ../craft-libs apply "$GITHUB_WORKSPACE/patches/craft-libs-ribbon.patch"
           cat patches/cargo-patch.toml >> Cargo.toml
+      - name: Embed translations and fonts (including Arabic)
+        shell: bash
+        run: |
+          git clone https://github.com/storytold/craft-i18n craft-i18n
+          git -C craft-i18n checkout e56d26244bbac099bfd42e23fb12f78a4be418a7
+          git clone https://github.com/storytold/craft-fonts craft-fonts
+          git -C craft-fonts checkout b076417b5880bd4154bd22f00695b1d28c6bea83
+          echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
+          echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
+          echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts" >> "$GITHUB_ENV"
+          echo "CRAFT_FONTS_REQUIRED=1" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
