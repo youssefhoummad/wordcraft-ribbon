@@ -1,0 +1,25 @@
+name: Build Windows (one-line ribbon)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
+        shell: bash
+        run: |
+          git clone https://github.com/storytold/craft-libs ../craft-libs
+          git -C ../craft-libs checkout 7097741460d683b4ddf1ba78026e7759f2d5ee21
+          git -C ../craft-libs apply "$GITHUB_WORKSPACE/patches/craft-libs-ribbon.patch"
+          cat patches/cargo-patch.toml >> Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release -p wordcraft
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-windows
+          path: target/release/wordcraft.exe

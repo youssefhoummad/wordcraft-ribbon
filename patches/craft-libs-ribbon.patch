@@ -1,0 +1,128 @@
+diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
+index c63c59135..c5bedf27d 100644
+--- a/crates/menu/src/ribbon.rs
++++ b/crates/menu/src/ribbon.rs
+@@ -310,7 +310,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+                 0 => cx.style::<Region>().map_or(0.0, |style| style.body),
+                 row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
+             };
+-            let title_line = cx.style::<Region>().map_or(0.0, |style| style.title);
++            let simple = icons.simple;
++            let title_line = if simple { 0.0 } else { cx.style::<Region>().map_or(0.0, |style| style.title) };
++            let least = if simple { if icons.row > 0 { f32::from(icons.row) + 8.0 } else { cx.style::<Region>().map_or(0.0, |style| style.body) / 3.0 + 8.0 } } else { least };
+             let start = cx.style::<Region>().map_or(0.0, |style| style.start);
+             // The row moves through the slide container's own offset, which places its body on a layer of its own.
+             let shown = Region::slide(lead)
+diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
+index a25752e6c..768c47b4f 100644
+--- a/crates/menu/src/ribbon/group.rs
++++ b/crates/menu/src/ribbon/group.rs
+@@ -59,6 +59,19 @@ impl<'a> RibbonGroup<'a> {
+     /// line; the room between them fills. A group fills the line of the ribbon's row (`unit`), so every group's title
+     /// sits at the foot of the row.
+     fn open(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), room: &TitleRoom) {
++        if room.icons.simple {
++            // One line: the controls side by side, no title, no launcher.
++            Row::new().gap(Gap::Tight).show(ui, |ui, _| {
++                with_env(
++                    ui,
++                    |overrides| {
++                        overrides.values.set(craft_ui::layout::FlatStacks(true));
++                    },
++                    |ui| add(ui),
++                );
++            });
++            return;
++        }
+         let line = if room.line.is_finite() { room.line.max(0.0) } else { 0.0 };
+         let side = if self.launcher.is_some() { line } else { 0.0 };
+         let mut title = Rect::NOTHING;
+@@ -178,8 +191,9 @@ impl RibbonRow<'_> {
+         let id = self.base.with(("ribbon.group", group.key));
+         let mut shown = None;
+         let room = TitleRoom { line: self.title_line, icons: self.icons, launcher: self.launcher.clone() };
+-        levelled_unit(self.ui, id, LEVELS.len(), |ui, at| {
+-            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
++        let simple = self.icons.simple;
++        levelled_unit(self.ui, id, if simple { 1 } else { LEVELS.len() }, |ui, at| {
++            let level = if simple { GroupLevel::Compact } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
+             // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
+             let rect = with_env(
+                 ui,
+diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
+index dd6e42473..d970072ec 100644
+--- a/crates/ui-contract/src/layout/body.rs
++++ b/crates/ui-contract/src/layout/body.rs
+@@ -1964,6 +1964,9 @@ pub(crate) fn run_body_measured<R>(
+     mut body: impl FnMut(&mut Ui) -> R,
+ ) -> (R, Option<f32>) {
+     let BodyLine { shared, least } = line;
++    // A one-line ribbon lays its groups' stacks side by side (`FlatStacks`).
++    let flat_row = BodyLayout::row();
++    let layout = if matches!(layout, BodyLayout::Stack) && env.get::<FlatStacks>().0 { &flat_row } else { layout };
+     let rtl = env.direction.is_rtl();
+     let ctx = ui.ctx().clone();
+     let sizing = measure::active(&ctx);
+@@ -1991,6 +1994,16 @@ pub(crate) fn run_body_measured<R>(
+     }
+ }
+ 
++/// Whether the stacks in this scope lay their children side by side, as a row does: the groups of a one-line ribbon.
++#[derive(Clone, Copy, Debug, Default, PartialEq, crate::contract::MemoProps)]
++pub struct FlatStacks(pub bool);
++
++impl crate::runtime::env::EnvValue for FlatStacks {
++    fn root() -> Self {
++        FlatStacks(false)
++    }
++}
++
+ /// What the layouts of `run_body_measured` read besides the env.
+ #[derive(Clone, Copy)]
+ struct RowIn {
+diff --git a/crates/ui-contract/src/layout/mod.rs b/crates/ui-contract/src/layout/mod.rs
+index 56f35ae85..613cb64dd 100644
+--- a/crates/ui-contract/src/layout/mod.rs
++++ b/crates/ui-contract/src/layout/mod.rs
+@@ -7,7 +7,7 @@ mod label;
+ mod slot;
+ 
+ pub use arrange::{Placed, arrange};
+-pub use body::{BodyLayout, CellAlign, GridFit, RowAlign, ShrinkOrder, ShrinkUnit, empty_cell, levelled_unit, plan_levels, shrink_widths};
++pub use body::{BodyLayout, FlatStacks, CellAlign, GridFit, RowAlign, ShrinkOrder, ShrinkUnit, empty_cell, levelled_unit, plan_levels, shrink_widths};
+ pub use column_group::ColumnGroup;
+ #[doc(hidden)]
+ pub use column_group::ambient_width;
+diff --git a/crates/ui-widgets/src/buttons/mod.rs b/crates/ui-widgets/src/buttons/mod.rs
+index a8ed6b361..8585db608 100644
+--- a/crates/ui-widgets/src/buttons/mod.rs
++++ b/crates/ui-widgets/src/buttons/mod.rs
+@@ -162,12 +162,14 @@ pub struct RibbonLook {
+     pub underline: u8,
+     /// Whether the ribbon's body stands on its own lighter fill, ruled at its top and bottom, as the old ribbon's did.
+     pub body: bool,
++    /// Whether the ribbon is one line: each tab shows its commands in a single row of icons, with no group titles.
++    pub simple: bool,
+ }
+ 
+ impl RibbonLook {
+     /// Stacked icons `large` points square and the others `small`; 0 keeps the framework's side.
+     pub const fn new(large: u8, small: u8) -> Self {
+-        RibbonLook { large, small, arrow: 0, row: 0, tab_ink: false, underline: 0, body: false }
++        RibbonLook { large, small, arrow: 0, row: 0, tab_ink: false, underline: 0, body: false, simple: false }
+     }
+ 
+     /// The strip's tabs in the normal text colour at rest, and its underline `underline` points high (0 keeps the
+@@ -184,6 +186,12 @@ impl RibbonLook {
+         self
+     }
+ 
++    /// A one-line ribbon: every group at its compact level, side by side in one row, with no group titles.
++    pub const fn simple(mut self) -> Self {
++        self.simple = true;
++        self
++    }
++
+     /// Non-stacked buttons `row` points high; 0 keeps the control's height.
+     pub const fn row(mut self, row: u8) -> Self {
+         self.row = row;
