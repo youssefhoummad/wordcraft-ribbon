@@ -14,10 +14,30 @@ index c63c59135..c5bedf27d 100644
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let shown = Region::slide(lead)
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index a25752e6c..768c47b4f 100644
+index a25752e6c..bbb659664 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
-@@ -59,6 +59,19 @@ impl<'a> RibbonGroup<'a> {
+@@ -40,14 +40,18 @@ pub struct RibbonGroup<'a> {
+     title: Label,
+     icon: IconSpec<'a>,
+     launcher: Option<CommandRef>,
++    inline: bool,
+ }
+ 
+ impl<'a> RibbonGroup<'a> {
+     /// A group identified by `key`, titled `title`, with `icon` on its collapsed button.
+     pub fn new(key: impl Hash, title: impl Into<Label>, icon: IconSpec<'a>) -> Self {
+-        RibbonGroup { key: key_salt(&key), title: title.into(), icon, launcher: None }
++        RibbonGroup { key: key_salt(&key), title: title.into(), icon, launcher: None, inline: false }
+     }
+ 
++    /// Keep this group inline in the simplified ribbon instead of as a dropdown.
++    pub fn inline(mut self) -> Self { self.inline = true; self }
++
+     /// The command of the group's dialog launcher.
+     pub fn launcher(mut self, command: impl Into<CommandRef>) -> Self {
+         self.launcher = Some(command.into());
+@@ -59,6 +63,19 @@ impl<'a> RibbonGroup<'a> {
      /// line; the room between them fills. A group fills the line of the ribbon's row (`unit`), so every group's title
      /// sits at the foot of the row.
      fn open(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), room: &TitleRoom) {
@@ -37,7 +57,25 @@ index a25752e6c..768c47b4f 100644
          let line = if room.line.is_finite() { room.line.max(0.0) } else { 0.0 };
          let side = if self.launcher.is_some() { line } else { 0.0 };
          let mut title = Rect::NOTHING;
-@@ -178,8 +191,9 @@ impl RibbonRow<'_> {
+@@ -111,7 +128,7 @@ impl<'a> RibbonGroup<'a> {
+     /// One button with the group's icon and title; its popover holds the content at the full level. A press in a
+     /// popup the content opens does not close the popover: the overlay family keeps it open.
+     fn collapsed(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), icons: RibbonLook) {
+-        let face = Button::new(self.title.clone()).icon(self.icon.clone()).arrangement(Arrangement::Stacked);
++        let face = Button::new(self.title.clone()).icon(self.icon.clone()).arrangement(if icons.simple { Arrangement::Inline } else { Arrangement::Stacked });
+         // A look that sets menu arrows (`RibbonLook::arrow`) marks the collapsed group's button as the menu it opens.
+         let face = if icons.arrow > 0 { face.trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW)) } else { face };
+         let button = face.show(ui);
+@@ -121,7 +138,7 @@ impl<'a> RibbonGroup<'a> {
+                 |overrides| {
+                     overrides.values.set(GroupLevel::Full);
+                     overrides.values.set(ControlPlace::Ribbon);
+-                    overrides.values.set(icons);
++                    overrides.values.set(if icons.simple { RibbonLook::new(28, 18).row(26).arrow(10) } else { icons });
+                 },
+                 |ui| {
+                     Row::new().show(ui, |ui, _| add(ui));
+@@ -178,8 +195,9 @@ impl RibbonRow<'_> {
          let id = self.base.with(("ribbon.group", group.key));
          let mut shown = None;
          let room = TitleRoom { line: self.title_line, icons: self.icons, launcher: self.launcher.clone() };
@@ -45,7 +83,7 @@ index a25752e6c..768c47b4f 100644
 -            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
 +        let simple = self.icons.simple;
 +        levelled_unit(self.ui, id, if simple { 1 } else { LEVELS.len() }, |ui, at| {
-+            let level = if simple { GroupLevel::Compact } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
++            let level = if simple { if group.inline { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
@@ -93,6 +131,18 @@ index 56f35ae85..613cb64dd 100644
  pub use column_group::ColumnGroup;
  #[doc(hidden)]
  pub use column_group::ambient_width;
+diff --git a/crates/ui-contract/src/runtime/env.rs b/crates/ui-contract/src/runtime/env.rs
+index dea72c2f8..36b6d3c6e 100644
+--- a/crates/ui-contract/src/runtime/env.rs
++++ b/crates/ui-contract/src/runtime/env.rs
+@@ -473,6 +473,7 @@ impl Scoped {
+         self.surface = SurfaceKind::Background;
+         self.footer_slot = None;
+         self.inherited_mut().values.set(InBar(false));
++        self.inherited_mut().values.set(crate::layout::FlatStacks(false));
+     }
+ 
+     /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
 diff --git a/crates/ui-widgets/src/buttons/mod.rs b/crates/ui-widgets/src/buttons/mod.rs
 index a8ed6b361..8585db608 100644
 --- a/crates/ui-widgets/src/buttons/mod.rs

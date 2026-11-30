@@ -139,11 +139,11 @@ fn text_effects_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     }
 }
 
-fn format_font_size(s: f64) -> String {
+pub(super) fn format_font_size(s: f64) -> String {
     if s.fract() == 0.0 { format!("{s:.0}") } else { format!("{s}") }
 }
 
-fn font_size_entries() -> &'static [Entry<String>] {
+pub(super) fn font_size_entries() -> &'static [Entry<String>] {
     static ENTRIES: std::sync::OnceLock<Vec<Entry<String>>> = std::sync::OnceLock::new();
     ENTRIES.get_or_init(|| {
         wordcraft_engine::cmd::format::SIZES

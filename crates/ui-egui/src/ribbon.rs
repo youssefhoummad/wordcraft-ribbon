@@ -21,6 +21,7 @@ mod design;
 mod draw;
 mod galleries;
 mod home;
+mod simple;
 mod insert;
 mod language;
 mod layout;
@@ -213,7 +214,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
 // `widgets/font_box.rs` is ribbon-w11's.
 fn tab_body(row: &mut RibbonRow<'_>, app: &mut WordApp, tab: &str) {
     match tab {
-        "Home" => home(row, app),
+        "Home" => simple::home(row, app),
         "Insert" => insert(row, app),
         "Draw" => draw(row, app),
         "Design" => design(row, app),
