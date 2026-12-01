@@ -56,7 +56,7 @@ jobs:
           import -window root shots/$name-pre.png
           sleep 2
           import -window root shots/$name-home.png
-          for x in 340 360 380 400 420; do
+          for x in 340 360 380 400 420 560 600 640 680 720; do
             xdotool mousemove $x 90
             sleep 1
             xdotool click 1
