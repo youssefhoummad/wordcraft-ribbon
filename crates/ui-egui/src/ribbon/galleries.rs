@@ -149,36 +149,38 @@ pub(crate) fn styles_list(ui: &mut Ui, app: &mut WordApp, current: Option<&str>)
     let grey = if dark { egui::Color32::from_gray(170) } else { egui::Color32::from_gray(110) };
     let plain = ui.visuals().text_color();
     let mut picked: Option<String> = None;
-    ui.set_min_width(220.0);
-    for (id, name) in entries.iter() {
-        let key = id.to_ascii_lowercase().replace([' ', '-', '_'], "");
-        let (size, bold, italic, color) = match key.as_str() {
-            "heading1" => (19.0, true, false, blue),
-            "heading2" => (17.0, true, false, soft),
-            "heading3" => (14.0, false, false, soft),
-            "heading4" => (14.0, false, true, soft),
-            "heading5" => (13.0, false, false, blue),
-            "heading6" => (13.0, false, true, blue),
-            "title" => (21.0, false, false, plain),
-            "subtitle" => (12.0, false, false, grey),
-            "quote" | "intensequote" => (13.0, false, true, grey),
-            _ => (13.0, false, false, plain),
-        };
-        let mut text = egui::RichText::new(name.as_str()).size(size).color(color);
-        if bold {
-            text = text.strong();
+    ui.vertical(|ui| {
+        ui.set_min_width(220.0);
+        for (id, name) in entries.iter() {
+            let key = id.to_ascii_lowercase().replace([' ', '-', '_'], "");
+            let (size, bold, italic, color) = match key.as_str() {
+                "heading1" => (19.0, true, false, blue),
+                "heading2" => (17.0, true, false, soft),
+                "heading3" => (14.0, false, false, soft),
+                "heading4" => (14.0, false, true, soft),
+                "heading5" => (13.0, false, false, blue),
+                "heading6" => (13.0, false, true, blue),
+                "title" => (21.0, false, false, plain),
+                "subtitle" => (12.0, false, false, grey),
+                "quote" | "intensequote" => (13.0, false, true, grey),
+                _ => (13.0, false, false, plain),
+            };
+            let mut text = egui::RichText::new(name.as_str()).size(size).color(color);
+            if bold {
+                text = text.strong();
+            }
+            if italic {
+                text = text.italics();
+            }
+            if ui.selectable_label(*id == current, text).clicked() {
+                picked = Some(id.clone());
+            }
         }
-        if italic {
-            text = text.italics();
+        ui.separator();
+        if MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui).ran {
+            craft::ui::runtime::overlay::close_popups(ui.ctx());
         }
-        if ui.selectable_label(*id == current, text).clicked() {
-            picked = Some(id.clone());
-        }
-    }
-    ui.separator();
-    if MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui).ran {
-        craft::ui::runtime::overlay::close_popups(ui.ctx());
-    }
+    });
     if let Some(id) = picked {
         let _ = app.run("para.style", json!({"style": id}));
         craft::ui::runtime::overlay::close_popups(ui.ctx());
