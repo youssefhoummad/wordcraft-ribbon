@@ -520,7 +520,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     };
     // Groups that no longer fit the window move into one "…" menu instead of being clipped.
     let avail = super::ribbon_width() - 40.0;
-    let mut used = 640.0_f32 + 56.0;
+    let mut used = 906.0_f32 + 60.0;
     let mut hidden = false;
     let mut bodies: Vec<(&str, &str, &str, Option<&str>, f32, &mut dyn FnMut(&mut Ui, &mut WordApp))> = vec![
         ("styles", "Styles", "styles", Some("styles.pane"), 92.0, &mut body_styles),
