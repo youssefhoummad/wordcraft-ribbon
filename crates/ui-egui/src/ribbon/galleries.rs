@@ -139,8 +139,55 @@ fn image_items<'a>(kind: &str, entries: &[(String, String)], makers: &'a [Maker<
         .collect()
 }
 
+/// Home > Styles as a vertical list: every style named in its own look, Clear Formatting at the bottom.
+pub(crate) fn styles_list(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
+    let dark = interface_mode(ui) == Mode::Dark;
+    let entries = app.previews.style_gallery(&app.session.doc, app.session.rev());
+    let current = current.unwrap_or("Normal").to_string();
+    let blue = if dark { egui::Color32::from_rgb(140, 185, 235) } else { egui::Color32::from_rgb(31, 78, 121) };
+    let soft = if dark { egui::Color32::from_rgb(120, 160, 205) } else { egui::Color32::from_rgb(79, 129, 189) };
+    let grey = if dark { egui::Color32::from_gray(170) } else { egui::Color32::from_gray(110) };
+    let plain = ui.visuals().text_color();
+    let mut picked: Option<String> = None;
+    ui.set_min_width(220.0);
+    for (id, name) in entries.iter() {
+        let key = id.to_ascii_lowercase().replace([' ', '-', '_'], "");
+        let (size, bold, italic, color) = match key.as_str() {
+            "heading1" => (19.0, true, false, blue),
+            "heading2" => (17.0, true, false, soft),
+            "heading3" => (14.0, false, false, soft),
+            "heading4" => (14.0, false, true, soft),
+            "heading5" => (13.0, false, false, blue),
+            "heading6" => (13.0, false, true, blue),
+            "title" => (21.0, false, false, plain),
+            "subtitle" => (12.0, false, false, grey),
+            "quote" | "intensequote" => (13.0, false, true, grey),
+            _ => (13.0, false, false, plain),
+        };
+        let mut text = egui::RichText::new(name.as_str()).size(size).color(color);
+        if bold {
+            text = text.strong();
+        }
+        if italic {
+            text = text.italics();
+        }
+        if ui.selectable_label(*id == current, text).clicked() {
+            picked = Some(id.clone());
+        }
+    }
+    ui.separator();
+    if MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui).ran {
+        craft::ui::runtime::overlay::close_popups(ui.ctx());
+    }
+    if let Some(id) = picked {
+        let _ = app.run("para.style", json!({"style": id}));
+        craft::ui::runtime::overlay::close_popups(ui.ctx());
+    }
+}
+
 /// The Home tab's Styles gallery; `current` is the selection's style id. A tile's menu has Update to Match
 /// Selection and Modify….
+#[allow(dead_code)]
 pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
     let mode = interface_mode(ui);
     let dark = mode == Mode::Dark;

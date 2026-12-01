@@ -43,7 +43,14 @@ jobs:
             xdotool mousemove 546 323 click 1
             sleep 3
             import -window root shots/ar-home.png
-            xdotool mousemove 1305 46 click 1
+            for x in 120 170 220 270 320 370 420 470 520 570 620 670 720; do
+              xdotool mousemove $x 82 click 1
+              sleep 1
+              import -window root shots/ar-sweep-$x.png
+              xdotool key Escape
+              sleep 1
+            done
+            xdotool mousemove 1275 51 click 1
             sleep 2
             import -window root shots/ar-insert.png
             kill "$app_pid"
