@@ -52,7 +52,13 @@ jobs:
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
           Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.18.1-ribbon.1-windows-x64.zip
           Get-FileHash dist/WordCraft-0.18.1-ribbon.1-windows-x64.zip -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-windows-zip
+          path: dist/WordCraft-0.18.1-ribbon.1-windows-x64.zip
+          compression-level: 0
       - name: Publish private trial release
+        continue-on-error: true
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
