@@ -56,12 +56,15 @@ jobs:
           import -window root shots/$name-pre.png
           sleep 2
           import -window root shots/$name-home.png
-          for x in 100 150 200 250 300 340 360 380 400 420 440 460 500 600 700; do
+          for x in 340 360 380 400 420; do
             xdotool mousemove $x 90
             sleep 1
             xdotool click 1
             sleep 2
             import -window root shots/$name-sweep-$x.png
+            xdotool click 1
+            sleep 2
+            import -window root shots/$name-sweepb-$x.png
             xdotool mousemove 700 760 click 1
             sleep 1
           done
