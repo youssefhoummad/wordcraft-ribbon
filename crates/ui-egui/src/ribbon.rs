@@ -83,7 +83,15 @@ const RIBBON_LOOK: RibbonLook = RibbonLook::new(20, 18).arrow(10).row(28).tabs(3
 /// Draws the Read toolbar or the full ribbon, switching to and from the contextual Equation and
 /// Outlining tabs and showing the available tab strip. The output carries the record of the ribbon's
 /// controls for the keytips.
+static RIBBON_WIDTH: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(f32::to_bits(10000.0));
+
+/// The width in points the ribbon row has, as the last frame set it.
+pub(crate) fn ribbon_width() -> f32 {
+    f32::from_bits(RIBBON_WIDTH.load(std::sync::atomic::Ordering::Relaxed))
+}
+
 pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
+    RIBBON_WIDTH.store(ui.available_width().to_bits(), std::sync::atomic::Ordering::Relaxed);
     if app.session.view.read_mode {
         reading_toolbar(app, ui);
         return no_ribbon();

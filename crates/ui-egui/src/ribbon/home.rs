@@ -166,7 +166,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // the ribbon draws between an input method's deletion and the commit that replaces it.
     let st = wordcraft_engine::cmd::format::cached_state(&app.session);
     let flag = |k: &str| st.get(k).and_then(Value::as_bool).unwrap_or(false);
-    row.group(ribbon_group("clipboard", "Clipboard", "paste", Some("edit.clipboardPane")), |ui| {
+    let mut body_clipboard = |ui: &mut Ui, app: &mut WordApp| {
         // The face opens the menu and runs no command, so its tooltip adds Paste's key itself, as this
         // platform writes it ("Paste (Ctrl+V)", "Paste (⌘V)" on macOS). The name screen readers read is "Paste".
         let paste_tip = match craft::ui::runtime::commands::resolve(ui.ctx(), CommandRef::new("edit.paste")).chord {
@@ -195,8 +195,8 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
             format_painter_button(ui, app);
         });
-    });
-    row.group(ribbon_group("font", "Font", "font", Some("format.fontDialog")), |ui| {
+    };
+    let mut body_font = |ui: &mut Ui, app: &mut WordApp| {
         // The Font and Paragraph groups' small buttons sit side by side with no gap, as the old ribbon's (1 pt apart),
         // and show their icons alone so they never expand with text labels (#7308).
         icon_only(ui, |ui| {
@@ -288,8 +288,8 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 });
             });
         });
-    });
-    row.group(ribbon_group("paragraph", "Paragraph", "paragraph", Some("para.dialog")), |ui| {
+    };
+    let mut body_paragraph = |ui: &mut Ui, app: &mut WordApp| {
         let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| wordcraft_engine::cmd::para::selection_para(&app.session));
         let lists = wordcraft_engine::cmd::para::list_buttons(&app.session.doc, rp.as_ref().and_then(|r| r.numbering));
         // Alignment is shown as it reads on the page, so Left and Right swap in a right-to-left paragraph.
@@ -441,10 +441,10 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 });
             });
         });
-    });
+    };
     // Advanced paragraph tools (#5043): conversions and cleanup over the selection, or the
     // whole document with Ctrl+A first (the commands take `scope: "all"` for that as well).
-    row.group(ribbon_group("paragraphTools", "Paragraph Tools", "pilcrow", None), |ui| {
+    let mut body_paragraphTools = |ui: &mut Ui, app: &mut WordApp| {
         let face = Button::new(paragraph_tools_label())
             .icon(crate::icons::spec("pilcrow"))
             .tooltip(paragraph_tools_label())
@@ -474,11 +474,11 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 run(ui, l, id, json!({"scope": "all"}));
             }
         });
-    });
-    row.group(ribbon_group("styles", "Styles", "styles", Some("styles.pane")), |ui| {
+    };
+    let mut body_styles = |ui: &mut Ui, app: &mut WordApp| {
         super::galleries::styles_list(ui, app, st.get("style").and_then(Value::as_str));
-    });
-    row.group(ribbon_group("editing", "Editing", "find", None), |ui| {
+    };
+    let mut body_editing = |ui: &mut Ui, app: &mut WordApp| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let face = Button::new(tl!("Find").to_string()).icon(IconId::new("find")).tooltip(tl!("Find").to_string());
             menu_button(ui, face, tl!("Find").to_string(), Some("edit.find"), |ui, _| {
@@ -503,21 +503,56 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 }
             });
         });
-    });
-    row.group(ribbon_group("voice", "Voice", "dictate", None), |ui| {
+    };
+    let mut body_voice = |ui: &mut Ui, app: &mut WordApp| {
         Button::command(CommandRef::new("tools.dictate"))
             .icon(IconId::new("dictate"))
             .label(tl!("Dictate").to_string())
             .arrangement(Arrangement::Stacked)
             .show(ui);
-    });
-    row.group(ribbon_group("editor", "Editor", "editor", None), |ui| {
+    };
+    let mut body_editor = |ui: &mut Ui, app: &mut WordApp| {
         Button::command(CommandRef::new("review.spelling"))
             .icon(crate::icons::spec("editor"))
             .label(tl!("Editor").to_string())
             .arrangement(Arrangement::Stacked)
             .show(ui);
-    });
+    };
+    // Groups that no longer fit the window move into one "…" menu instead of being clipped.
+    let avail = super::ribbon_width() - 40.0;
+    let mut used = 640.0_f32 + 56.0;
+    let mut hidden = false;
+    let mut bodies: Vec<(&str, &str, &str, Option<&str>, f32, &mut dyn FnMut(&mut Ui, &mut WordApp))> = vec![
+        ("styles", "Styles", "styles", Some("styles.pane"), 92.0, &mut body_styles),
+        ("paragraphTools", "Paragraph Tools", "pilcrow", None, 125.0, &mut body_paragraphTools),
+        ("editing", "Editing", "find", None, 95.0, &mut body_editing),
+        ("voice", "Voice", "dictate", None, 85.0, &mut body_voice),
+        ("editor", "Editor", "editor", None, 95.0, &mut body_editor),
+        ("paragraph", "Paragraph", "paragraph", Some("para.dialog"), 105.0, &mut body_paragraph),
+        ("font", "Font", "font", Some("format.fontDialog"), 80.0, &mut body_font),
+        ("clipboard", "Clipboard", "paste", Some("edit.clipboardPane"), 110.0, &mut body_clipboard),
+    ];
+    let mut rest: Vec<(&str, &str, &str, Option<&str>, f32, &mut dyn FnMut(&mut Ui, &mut WordApp))> = Vec::new();
+    for entry in bodies.drain(..) {
+        if !hidden && used + entry.4 <= avail {
+            used += entry.4;
+            let (key, title, icon, launch, _, body) = entry;
+            row.group(ribbon_group(key, title, icon, launch), |ui| body(ui, app));
+        } else {
+            hidden = true;
+            rest.push(entry);
+        }
+    }
+    if !rest.is_empty() {
+        row.group(ribbon_group("overflow", "…", "more", None), |ui| {
+            for (n, entry) in rest.iter_mut().enumerate() {
+                if n > 0 {
+                    ui.add(egui::Separator::default().vertical().spacing(8.0));
+                }
+                (entry.5)(ui, app);
+            }
+        });
+    }
 }
 
 #[cfg(test)]
