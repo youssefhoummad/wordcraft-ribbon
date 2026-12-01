@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["**.md", ".github/workflows/screenshot.yml"]
+    paths-ignore: ["**.md", ".github/workflows/screenshot.yml", ".github/workflows/inspect-ui.yml", ".github/workflows/build-windows.yml"]
 jobs:
   build:
     runs-on: windows-latest
