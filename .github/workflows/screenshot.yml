@@ -35,22 +35,27 @@ jobs:
         run: |
           mkdir -p shots ~/.config/wordcraft
           printf 'schema_version = 1\nlanguage = "ar"\nbackstage = false\n' > ~/.config/wordcraft/config.toml
-          xvfb-run -a -s "-screen 0 1600x900x24" bash -c '
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash -c '
             ./target/release/wordcraft --sample > shots/app.log 2>&1 &
             app_pid=$!
             sleep 20
             kill -0 "$app_pid" || { cat shots/app.log; exit 1; }
-            xdotool mousemove 546 323 click 1
+            for w in $(xdotool search --onlyvisible --name ""); do xdotool windowmove $w 0 0 windowsize $w 1900 1060 || true; done
+            sleep 4
+            import -window root shots/ar-pre.png
+            xdotool mousemove 884 617 click 1
+            sleep 2
+            xdotool key Escape
             sleep 3
             import -window root shots/ar-home.png
-            for x in 120 170 220 270 320 370 420 470 520 570 620 670 720; do
-              xdotool mousemove $x 82 click 1
+            for x in 100 150 200 250 300 350 400 450 500 550 600 650 700 750 800; do
+              xdotool mousemove $x 90 click 1
               sleep 1
               import -window root shots/ar-sweep-$x.png
               xdotool key Escape
               sleep 1
             done
-            xdotool mousemove 1275 51 click 1
+            xdotool mousemove 1590 55 click 1
             sleep 2
             import -window root shots/ar-insert.png
             kill "$app_pid"
