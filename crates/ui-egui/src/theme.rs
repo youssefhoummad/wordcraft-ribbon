@@ -127,7 +127,7 @@ impl InterfaceSize {
     /// The runtime's interface scale for this size: [`InterfaceSize::zoom_factor_within`] on a
     /// display of scale `native`, capped at `limit` under Auto.
     pub fn scale(self, native: f32, limit: f32) -> Scale {
-        Scale::new(self.zoom_factor_within(native, limit))
+        Scale::new(self.zoom_factor_within(native, limit) * UI_SCALE_BOOST)
     }
 
     /// [`InterfaceSize::drawn_percent`] within [`auto_scale_limit`]'s cap.
@@ -136,6 +136,10 @@ impl InterfaceSize {
         drawn.round().clamp(0.0, f32::from(u16::MAX)) as u16
     }
 }
+
+/// Whole-interface enlargement applied on top of the chosen interface size: 1.10 is +10 %.
+/// Set to 1.05 for +5 %. The size shown in File > Options is unchanged.
+pub const UI_SCALE_BOOST: f32 = 1.10;
 
 /// The smallest window, in points, the interface is laid out for under Auto.
 pub const AUTO_MIN_POINTS: (f32, f32) = (900.0, 460.0);
