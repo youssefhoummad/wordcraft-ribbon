@@ -34,9 +34,14 @@ jobs:
             xdotool key ctrl+n
             sleep 5
             import -window root shots/edit-home.png
-            xdotool key alt+i
+            xdotool mousemove 129 46 click 1
             sleep 3
             import -window root shots/edit-insert.png
+            xdotool mousemove 76 46 click 1
+            sleep 2
+            xdotool mousemove 1020 81 click 1
+            sleep 2
+            import -window root shots/font-dropdown.png
             kill "$app_pid"
           '
       - uses: actions/upload-artifact@v4
