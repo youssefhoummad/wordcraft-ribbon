@@ -22,9 +22,14 @@ use serde_json::Value;
 use super::{Ui, WordApp, json};
 use crate::colors::{Remember, Target};
 
+fn paragraph_tools_label() -> String {
+    if crate::i18n::current().code() == "ar" { "أدوات الفقرة".to_string() } else { tl!("Paragraph Tools").to_string() }
+}
+
 /// A ribbon group titled `title`, with the Dialog Launcher `launcher` when it has one.
 fn ribbon_group(key: &'static str, title: &str, icon: &'static str, launcher: Option<&str>) -> RibbonGroup<'static> {
-    let group = RibbonGroup::new(key, tl!(title).to_string(), crate::icons::spec(icon));
+    let label = if title == "Paragraph Tools" { paragraph_tools_label() } else { tl!(title).to_string() };
+    let group = RibbonGroup::new(key, label, crate::icons::spec(icon));
     match launcher {
         Some(id) => group.launcher(CommandRef::new(id)),
         None => group,
@@ -440,11 +445,11 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // Advanced paragraph tools (#5043): conversions and cleanup over the selection, or the
     // whole document with Ctrl+A first (the commands take `scope: "all"` for that as well).
     row.group(ribbon_group("paragraphTools", "Paragraph Tools", "pilcrow", None), |ui| {
-        let face = Button::new(tl!("Paragraph\nTools").to_string())
+        let face = Button::new(paragraph_tools_label())
             .icon(crate::icons::spec("pilcrow"))
-            .tooltip(tl!("Paragraph Tools").to_string())
+            .tooltip(paragraph_tools_label())
             .arrangement(Arrangement::Stacked);
-        menu_button(ui, face, tl!("Paragraph Tools").to_string(), None, |ui, _| {
+        menu_button(ui, face, paragraph_tools_label(), None, |ui, _| {
             let run = |ui: &mut Ui, label: &str, id: &str, params: Value| {
                 MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
             };
