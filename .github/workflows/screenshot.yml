@@ -144,6 +144,24 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x900x24" ./shoot.sh w1600
           xvfb-run -a -s "-screen 0 1920x1080x24" ./shoot.sh w1900 1900 1060
           tail -5 shots/app-w1600.log
+      - name: Control-port screenshots (tabs, table and shape contextual tabs)
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          cat > ctl.sh <<'SH'
+          #!/bin/bash
+          export HOME=/tmp/home-ctl
+          rm -rf "$HOME"; mkdir -p "$HOME/.config/wordcraft"
+          printf 'schema_version = 1\nlanguage = "ar"\nbackstage = false\n' > "$HOME/.config/wordcraft/config.toml"
+          export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9
+          ./target/release/wordcraft --sample --control 7981 --control-token abc123def456 > shots/app-ctl.log 2>&1 &
+          sleep 25
+          python3 ci/ctl_shots.py 7981 abc123def456 "$PWD/shots" > shots/ctl.log 2>&1
+          kill %1 2>/dev/null
+          SH
+          chmod +x ctl.sh
+          xvfb-run -a -s "-screen 0 1600x900x24" ./ctl.sh
+          cat shots/ctl.log | head -60
       - uses: actions/upload-artifact@v4
         if: always()
         with:
