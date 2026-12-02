@@ -14,7 +14,7 @@ index c769c926f..9941f06bd 100644
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..629d395cd 100644
+index 62f2debcc..35320fc9c 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -42,14 +42,18 @@ pub struct RibbonGroup<'a> {
@@ -93,54 +93,48 @@ index 62f2debcc..629d395cd 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,7 +237,24 @@ impl RibbonRow<'_> {
+@@ -215,15 +237,27 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
 -        levelled_unit(self.ui, id, levels, |ui, at| {
 +        // A one-line ribbon never loses a group: when the groups before this one and this one (as it measured the
 +        // last time it stood inline) do not fit the row's width, it shows as its collapsed button instead.
-+        let width_key = id.with("inline-width");
-+        let used: f32 = self.groups.iter().map(|rect| rect.width()).sum();
-+        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
-+        let crowded = simple && group.inline && known.is_some_and(|w| used + w + 2.0 * chevron > view.width());
++        // A group that did not lie wholly in the view the last time it stood inline shows as its button until the row
++        // gets wider than it was then.
++        let clip_key = id.with("clipped-at");
++        let clipped_at = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(clip_key));
++        let crowded = simple && group.inline && clipped_at.is_some_and(|w| view.width() <= w + 0.5);
 +        let mut drawn_inline = false;
-+        // The measured slot of a group is kept per face: a group that turns into its button must not be placed in the
-+        // slot it measured as an open group.
-+        let flag_key = id.with("crowded-flag");
-+        let was_crowded = self.ui.ctx().memory(|m| m.data.get_temp::<bool>(flag_key)).unwrap_or(false);
-+        if was_crowded != crowded {
-+            let ctx = self.ui.ctx().clone();
-+            ctx.memory_mut(|m| m.data.insert_temp(flag_key, crowded));
-+            ctx.request_repaint();
-+        }
++        let mut clipped_now = false;
++        let _ = (chevron, &mut drawn_inline);
 +        let slot_id = if crowded { id.with("collapsed-slot") } else { id };
 +        levelled_unit(self.ui, slot_id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
              let (start, end) = if rtl { (body.max.x - extent, first.max.x) } else { (first.min.x, body.min.x + extent) };
-@@ -223,7 +262,7 @@ impl RibbonRow<'_> {
+             let slots = (if start < view.min.x - 0.5 { chevron } else { 0.0 }, if end > view.max.x + 0.5 { chevron } else { 0.0 });
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
++                clipped_now = true;
              }
 -            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
 +            let level = if simple { if group.inline && !crowded { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -235,8 +274,17 @@ impl RibbonRow<'_> {
-                 },
-                 |ui| group.unit(ui, id, &mut add, level, &room),
+@@ -237,6 +271,16 @@ impl RibbonRow<'_> {
              );
-+            drawn_inline = simple && group.inline && !crowded;
              shown = Some(rect);
          });
-+        if drawn_inline && let Some(rect) = shown {
++        if simple && group.inline {
 +            let ctx = self.ui.ctx().clone();
-+            let before = known.unwrap_or(0.0);
-+            if (before - rect.width()).abs() > 0.5 {
-+                ctx.memory_mut(|m| m.data.insert_temp(width_key, rect.width()));
++            if !crowded && clipped_now {
++                // Stood inline and did not fit: collapse from the next pass on.
++                ctx.memory_mut(|m| m.data.insert_temp(clip_key, view.width()));
 +                ctx.request_repaint();
++            } else if !crowded && clipped_at.is_some() {
++                ctx.memory_mut(|m| m.data.remove::<f32>(clip_key));
 +            }
 +        }
          if let Some(rect) = shown {
