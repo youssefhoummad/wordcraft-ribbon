@@ -1,5 +1,6 @@
 
 [patch."https://github.com/storytold/craft-libs"]
+craft = { path = "../craft-libs/crates/craft" }
 craft-aaf = { path = "../craft-libs/crates/aaf" }
 craft-aep = { path = "../craft-libs/crates/aep" }
 craft-affinity = { path = "../craft-libs/crates/affinity" }
@@ -29,7 +30,6 @@ craft-color-transform = { path = "../craft-libs/crates/color-transform" }
 craft-color-ui = { path = "../craft-libs/crates/color-ui" }
 craft-control = { path = "../craft-libs/crates/control" }
 craft-control-protocol = { path = "../craft-libs/crates/control-protocol" }
-craft = { path = "../craft-libs/crates/craft" }
 craft-crs = { path = "../craft-libs/crates/crs" }
 craft-crw = { path = "../craft-libs/crates/crw" }
 craft-csv = { path = "../craft-libs/crates/csv" }
@@ -62,7 +62,6 @@ craft-evm = { path = "../craft-libs/crates/evm" }
 craft-ews = { path = "../craft-libs/crates/ews" }
 craft-exr = { path = "../craft-libs/crates/exr" }
 craft-fcproj-format = { path = "../craft-libs/crates/fcproj-format" }
-feature-root = { path = "../craft-libs/crates/feature-root" }
 craft-fig = { path = "../craft-libs/crates/fig" }
 craft-figcraft-format = { path = "../craft-libs/crates/figcraft-format" }
 craft-figma-rest = { path = "../craft-libs/crates/figma-rest" }
@@ -135,6 +134,7 @@ craft-metadata = { path = "../craft-libs/crates/metadata" }
 craft-metafile = { path = "../craft-libs/crates/metafile" }
 craft-midi = { path = "../craft-libs/crates/midi" }
 craft-mime = { path = "../craft-libs/crates/mime" }
+craft-nightly = { path = "../craft-libs/crates/nightly" }
 craft-odf = { path = "../craft-libs/crates/odf" }
 craft-ods = { path = "../craft-libs/crates/ods" }
 craft-offcrypto = { path = "../craft-libs/crates/offcrypto" }
@@ -170,6 +170,7 @@ craft-psd = { path = "../craft-libs/crates/psd" }
 craft-pst = { path = "../craft-libs/crates/pst" }
 craft-quit = { path = "../craft-libs/crates/quit" }
 craft-raster-codecs = { path = "../craft-libs/crates/raster-codecs" }
+craft-raster3d = { path = "../craft-libs/crates/raster3d" }
 craft-raw = { path = "../craft-libs/crates/raw" }
 craft-render-parity = { path = "../craft-libs/crates/render-parity" }
 craft-review = { path = "../craft-libs/crates/review" }
@@ -192,7 +193,6 @@ craft-sqlite = { path = "../craft-libs/crates/sqlite" }
 craft-ssip = { path = "../craft-libs/crates/ssip" }
 craft-stencilcraft-document = { path = "../craft-libs/crates/stencilcraft-document" }
 craft-stencilcraft-format = { path = "../craft-libs/crates/stencilcraft-format" }
-story-render = { path = "../craft-libs/crates/story-render" }
 craft-stream-codecs = { path = "../craft-libs/crates/stream-codecs" }
 craft-suite-account = { path = "../craft-libs/crates/suite-account" }
 craft-svg = { path = "../craft-libs/crates/svg" }
@@ -246,3 +246,5 @@ craft-xml = { path = "../craft-libs/crates/xml" }
 craft-xtask = { path = "../craft-libs/crates/xtask" }
 craft-y4m = { path = "../craft-libs/crates/y4m" }
 craft-zip = { path = "../craft-libs/crates/zip" }
+feature-root = { path = "../craft-libs/crates/feature-root" }
+story-render = { path = "../craft-libs/crates/story-render" }

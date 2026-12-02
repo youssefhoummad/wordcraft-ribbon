@@ -1,23 +1,23 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index c63c59135..c5bedf27d 100644
+index c769c926f..9941f06bd 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
-@@ -310,7 +310,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
-                 0 => cx.style::<Region>().map_or(0.0, |style| style.body),
+@@ -346,7 +346,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                  row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
              };
--            let title_line = cx.style::<Region>().map_or(0.0, |style| style.title);
+             let launcher_side = cx.style::<Region>().map_or(0.0, |style| style.title);
+-            let title_line = if icons.untitled { 0.0 } else { launcher_side };
 +            let simple = icons.simple;
-+            let title_line = if simple { 0.0 } else { cx.style::<Region>().map_or(0.0, |style| style.title) };
++            let title_line = if icons.untitled || simple { 0.0 } else { launcher_side };
 +            let least = if simple { if icons.row > 0 { f32::from(icons.row) + 8.0 } else { cx.style::<Region>().map_or(0.0, |style| style.body) / 3.0 + 8.0 } } else { least };
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
-             let shown = Region::slide(lead)
+             let _ = Region::slide(lead)
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index a25752e6c..bbb659664 100644
+index 62f2debcc..ccbb7cfba 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
-@@ -40,14 +40,18 @@ pub struct RibbonGroup<'a> {
+@@ -42,14 +42,18 @@ pub struct RibbonGroup<'a> {
      title: Label,
      icon: IconSpec<'a>,
      launcher: Option<CommandRef>,
@@ -37,7 +37,7 @@ index a25752e6c..bbb659664 100644
      /// The command of the group's dialog launcher.
      pub fn launcher(mut self, command: impl Into<CommandRef>) -> Self {
          self.launcher = Some(command.into());
-@@ -59,6 +63,19 @@ impl<'a> RibbonGroup<'a> {
+@@ -61,6 +65,19 @@ impl<'a> RibbonGroup<'a> {
      /// line; the room between them fills. A group fills the line of the ribbon's row (`unit`), so every group's title
      /// sits at the foot of the row.
      fn open(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), room: &TitleRoom) {
@@ -55,9 +55,9 @@ index a25752e6c..bbb659664 100644
 +            return;
 +        }
          let line = if room.line.is_finite() { room.line.max(0.0) } else { 0.0 };
-         let side = if self.launcher.is_some() { line } else { 0.0 };
-         let mut title = Rect::NOTHING;
-@@ -111,7 +128,7 @@ impl<'a> RibbonGroup<'a> {
+         let side = match (self.launcher.is_some(), room.icons.untitled) {
+             (false, _) => 0.0,
+@@ -128,7 +145,7 @@ impl<'a> RibbonGroup<'a> {
      /// One button with the group's icon and title; its popover holds the content at the full level. A press in a
      /// popup the content opens does not close the popover: the overlay family keeps it open.
      fn collapsed(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), icons: RibbonLook) {
@@ -66,7 +66,7 @@ index a25752e6c..bbb659664 100644
          // A look that sets menu arrows (`RibbonLook::arrow`) marks the collapsed group's button as the menu it opens.
          let face = if icons.arrow > 0 { face.trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW)) } else { face };
          let button = face.show(ui);
-@@ -121,7 +138,7 @@ impl<'a> RibbonGroup<'a> {
+@@ -138,7 +155,7 @@ impl<'a> RibbonGroup<'a> {
                  |overrides| {
                      overrides.values.set(GroupLevel::Full);
                      overrides.values.set(ControlPlace::Ribbon);
@@ -75,36 +75,38 @@ index a25752e6c..bbb659664 100644
                  },
                  |ui| {
                      Row::new().show(ui, |ui, _| add(ui));
-@@ -178,8 +195,9 @@ impl RibbonRow<'_> {
-         let id = self.base.with(("ribbon.group", group.key));
+@@ -203,9 +220,14 @@ impl RibbonRow<'_> {
          let mut shown = None;
-         let room = TitleRoom { line: self.title_line, icons: self.icons, launcher: self.launcher.clone() };
--        levelled_unit(self.ui, id, LEVELS.len(), |ui, at| {
--            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
+         let room = TitleRoom { line: self.title_line, launcher_side: self.launcher_side, icons: self.icons, launcher: self.launcher.clone() };
+         // A scrolling fit offers the row the full level alone, so no group gives up its labels for room.
+-        let levels = match self.icons.fit {
+-            RibbonFit::Scroll => 1,
+-            _ => LEVELS.len(),
 +        let simple = self.icons.simple;
-+        levelled_unit(self.ui, id, if simple { 1 } else { LEVELS.len() }, |ui, at| {
++        let levels = if simple {
++            1
++        } else {
++            match self.icons.fit {
++                RibbonFit::Scroll => 1,
++                _ => LEVELS.len(),
++            }
+         };
+         // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
+         // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
+@@ -223,7 +245,7 @@ impl RibbonRow<'_> {
+             if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
+                 ui.set_clip_rect(Rect::NOTHING);
+             }
+-            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
 +            let level = if simple { if group.inline { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-diff --git a/crates/ui-canvas/src/canvas/scrollbars/mod.rs b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
-index b53587ccd..6fc779c1f 100644
---- a/crates/ui-canvas/src/canvas/scrollbars/mod.rs
-+++ b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
-@@ -59,7 +59,7 @@ const TIP: &str = "tip";
- /// the document window's bars none.
- fn bar_size(tokens: &UiTokens, document_chrome: bool) -> (f32, f32) {
-     let margin = if document_chrome { 0.0 } else { tokens.space.gap.tight };
--    (tokens.size.icon.md, margin)
-+    (14.0, margin)
- }
- 
- /// The thumb part that `PartsCx::scroll` declares for the bar `bar`.
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
-index dd6e42473..d970072ec 100644
+index 43bd54073..300fb2b3e 100644
 --- a/crates/ui-contract/src/layout/body.rs
 +++ b/crates/ui-contract/src/layout/body.rs
-@@ -1964,6 +1964,9 @@ pub(crate) fn run_body_measured<R>(
+@@ -2059,6 +2059,9 @@ pub(crate) fn run_body_measured<R>(
      mut body: impl FnMut(&mut Ui) -> R,
  ) -> (R, Option<f32>) {
      let BodyLine { shared, least } = line;
@@ -114,7 +116,7 @@ index dd6e42473..d970072ec 100644
      let rtl = env.direction.is_rtl();
      let ctx = ui.ctx().clone();
      let sizing = measure::active(&ctx);
-@@ -1991,6 +1994,16 @@ pub(crate) fn run_body_measured<R>(
+@@ -2089,6 +2092,16 @@ pub(crate) fn run_body_measured<R>(
      }
  }
  
@@ -132,7 +134,7 @@ index dd6e42473..d970072ec 100644
  #[derive(Clone, Copy)]
  struct RowIn {
 diff --git a/crates/ui-contract/src/layout/mod.rs b/crates/ui-contract/src/layout/mod.rs
-index 56f35ae85..613cb64dd 100644
+index f9efd4bfe..f96b5ff60 100644
 --- a/crates/ui-contract/src/layout/mod.rs
 +++ b/crates/ui-contract/src/layout/mod.rs
 @@ -7,7 +7,7 @@ mod label;
@@ -145,10 +147,10 @@ index 56f35ae85..613cb64dd 100644
  #[doc(hidden)]
  pub use column_group::ambient_width;
 diff --git a/crates/ui-contract/src/runtime/env.rs b/crates/ui-contract/src/runtime/env.rs
-index dea72c2f8..36b6d3c6e 100644
+index caa9685b9..6a6221b55 100644
 --- a/crates/ui-contract/src/runtime/env.rs
 +++ b/crates/ui-contract/src/runtime/env.rs
-@@ -473,6 +473,7 @@ impl Scoped {
+@@ -490,6 +490,7 @@ impl Scoped {
          self.surface = SurfaceKind::Background;
          self.footer_slot = None;
          self.inherited_mut().values.set(InBar(false));
@@ -157,10 +159,10 @@ index dea72c2f8..36b6d3c6e 100644
  
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
 diff --git a/crates/ui-widgets/src/buttons/face.rs b/crates/ui-widgets/src/buttons/face.rs
-index 9913de88c..f850f319b 100644
+index 6fe074abf..0f1bff773 100644
 --- a/crates/ui-widgets/src/buttons/face.rs
 +++ b/crates/ui-widgets/src/buttons/face.rs
-@@ -193,7 +193,11 @@ impl<'a> FaceSpec<'a> {
+@@ -201,7 +201,11 @@ impl<'a> FaceSpec<'a> {
      /// icon still shows and the label stays the accessible name and the tooltip. A stacked face keeps its label at
      /// every level, and a face without an icon keeps it, since nothing else would show.
      fn drops_label(&self, level: GroupLevel) -> bool {
@@ -174,7 +176,7 @@ index 9913de88c..f850f319b 100644
  
      /// The spec as the face shows it under `level`, with the label dropped where `drops_label` says.
 diff --git a/crates/ui-widgets/src/buttons/mod.rs b/crates/ui-widgets/src/buttons/mod.rs
-index a8ed6b361..7ca9b30ff 100644
+index 0f4d54c65..fc50cc910 100644
 --- a/crates/ui-widgets/src/buttons/mod.rs
 +++ b/crates/ui-widgets/src/buttons/mod.rs
 @@ -17,6 +17,18 @@ use crate::runtime::env::EnvValue;
@@ -195,24 +197,25 @@ index a8ed6b361..7ca9b30ff 100644
 +}
  pub use icon_button::{IconButton, IconButtonStyle, PopupMark, PressFocus};
  pub use link::{Link, LinkStyle};
- pub use split_button::{SplitButton, SplitButtonStyle, SplitMenu, SplitOutput};
-@@ -162,12 +174,14 @@ pub struct RibbonLook {
-     pub underline: u8,
-     /// Whether the ribbon's body stands on its own lighter fill, ruled at its top and bottom, as the old ribbon's did.
-     pub body: bool,
+ pub use split_button::{SplitButton, SplitButtonStyle, SplitMenu, SplitMenuEnablement, SplitOutput};
+@@ -200,6 +212,8 @@ pub struct RibbonLook {
+     pub untitled: bool,
+     /// How the group row fits a room narrower than its groups.
+     pub fit: RibbonFit,
 +    /// Whether the ribbon is one line: each tab shows its commands in a single row of icons, with no group titles.
 +    pub simple: bool,
  }
  
- impl RibbonLook {
-     /// Stacked icons `large` points square and the others `small`; 0 keeps the framework's side.
-     pub const fn new(large: u8, small: u8) -> Self {
--        RibbonLook { large, small, arrow: 0, row: 0, tab_ink: false, underline: 0, body: false }
-+        RibbonLook { large, small, arrow: 0, row: 0, tab_ink: false, underline: 0, body: false, simple: false }
+ /// How a ribbon's group row fits a room narrower than its groups.
+@@ -242,6 +256,7 @@ impl RibbonLook {
+             one_line: 0,
+             untitled: false,
+             fit: RibbonFit::Reduce,
++            simple: false,
+         }
      }
  
-     /// The strip's tabs in the normal text colour at rest, and its underline `underline` points high (0 keeps the
-@@ -184,6 +198,12 @@ impl RibbonLook {
+@@ -277,6 +292,12 @@ impl RibbonLook {
          self
      }
  
@@ -222,6 +225,6 @@ index a8ed6b361..7ca9b30ff 100644
 +        self
 +    }
 +
-     /// Non-stacked buttons `row` points high; 0 keeps the control's height.
+     /// One-line controls (non-stacked buttons, check boxes, fields) `row` points high; 0 keeps the control's height.
      pub const fn row(mut self, row: u8) -> Self {
          self.row = row;

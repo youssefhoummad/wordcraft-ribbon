@@ -9,7 +9,7 @@ jobs:
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
         run: |
           git clone https://github.com/storytold/craft-libs ../craft-libs
-          git -C ../craft-libs checkout 7097741460d683b4ddf1ba78026e7759f2d5ee21
+          git -C ../craft-libs checkout d73e274a01408ef433a291a667e6014937d72165
           git -C ../craft-libs apply "$GITHUB_WORKSPACE/patches/craft-libs-ribbon.patch"
           cat patches/cargo-patch.toml >> Cargo.toml
       - name: System packages
