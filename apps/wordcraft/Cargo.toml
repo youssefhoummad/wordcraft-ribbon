@@ -1,6 +1,6 @@
 [package]
 name = "wordcraft"
-version = "0.18.1-ribbon.2"
+version = "0.19.1-ribbon.4"
 edition.workspace = true
 license.workspace = true
 publish = false

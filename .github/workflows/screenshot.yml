@@ -154,9 +154,9 @@ jobs:
           rm -rf "$HOME"; mkdir -p "$HOME/.config/wordcraft"
           printf 'schema_version = 1\nlanguage = "ar"\nbackstage = false\n' > "$HOME/.config/wordcraft/config.toml"
           export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9
-          ./target/release/wordcraft --sample --control 7981 --control-token abc123def456 > shots/app-ctl.log 2>&1 &
+          ./target/release/wordcraft --sample --control 7981 --control-token abababababababababababababababababababababababababababababababab > shots/app-ctl.log 2>&1 &
           sleep 25
-          python3 ci/ctl_shots.py 7981 abc123def456 "$PWD/shots" > shots/ctl.log 2>&1
+          python3 ci/ctl_shots.py 7981 abababababababababababababababababababababababababababababababab "$PWD/shots" > shots/ctl.log 2>&1
           # Styles drop-down width: the Home tab is showing; open Styles and measure the popup against the screen.
           sleep 2
           import -window root shots/styles-before.png
@@ -175,15 +175,15 @@ jobs:
           if [ "$sw" -gt 0 ] && [ "$sw" -lt 450 ]; then echo "STYLES_WIDTH_OK"; else echo "STYLES_WIDTH_FAIL"; fi
           kill %1 2>/dev/null
           # Ruler persistence: hide it, quit, start again on the same profile, and look.
-          ./target/release/wordcraft --sample --control 7982 --control-token abc123def456 > shots/app-persist1.log 2>&1 &
+          ./target/release/wordcraft --sample --control 7982 --control-token abababababababababababababababababababababababababababababababab > shots/app-persist1.log 2>&1 &
           P1=$!
           sleep 25
-          python3 ci/ctl_persist.py 7982 abc123def456 "$PWD/shots" set > shots/persist1.log 2>&1
+          python3 ci/ctl_persist.py 7982 abababababababababababababababababababababababababababababababab "$PWD/shots" set > shots/persist1.log 2>&1
           sleep 5; kill $P1 2>/dev/null; wait $P1 2>/dev/null
-          ./target/release/wordcraft --sample --control 7983 --control-token abc123def456 > shots/app-persist2.log 2>&1 &
+          ./target/release/wordcraft --sample --control 7983 --control-token abababababababababababababababababababababababababababababababab > shots/app-persist2.log 2>&1 &
           P2=$!
           sleep 25
-          python3 ci/ctl_persist.py 7983 abc123def456 "$PWD/shots" check > shots/persist2.log 2>&1
+          python3 ci/ctl_persist.py 7983 abababababababababababababababababababababababababababababababab "$PWD/shots" check > shots/persist2.log 2>&1
           sleep 3; kill $P2 2>/dev/null
           cat shots/persist1.log shots/persist2.log
           grep -h -i 'ruler' "$HOME"/.config/wordcraft/* 2>/dev/null | head -5
