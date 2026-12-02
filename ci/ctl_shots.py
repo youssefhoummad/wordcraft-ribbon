@@ -44,7 +44,7 @@ shot("shape-format")
 # A picture, selected on insert: Picture Format. Then the Citations tab.
 import base64, zlib, struct
 def _png(w=120, h=80):
-    raw = b"".join(b"\x00" + bytes([(x * 2) % 256, (y * 3) % 256, 160]) * 1 * 0 + b"".join(bytes([(x * 2) % 256, (y * 3) % 256, 160]) for x in range(w)) for y in range(h))
+    raw = b"".join(b"\x00" + b"".join(bytes([(x * 2) % 256, (y * 3) % 256, 160]) for x in range(w)) for y in range(h))
     def ch(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
     return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b"")
 call("insert.picture", {"data": base64.b64encode(_png()).decode()})
