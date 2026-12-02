@@ -63,7 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-4 dist/WordCraft-0.19.1-ribbon.4-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.4 trial" --notes "Private Windows x64 trial. Source commit: $GITHUB_SHA. Round 3: Home row with dropdown arrows on Bullets/Numbering, a bounded Styles drop-down, one-click Paragraph Tools, a deduplicated … menu; Insert with direct Table, Pictures, Shapes, Illustrations, Icons, Comment, Bookmark and Table of Contents buttons; Layout page-setup buttons inline; Design Themes and page-background buttons inline; the ruler now hides when its setting is off. Exact current Word-web visual parity is not verified. Unsigned custom build; extract ZIP and run wordcraft.exe."
+          gh release create ribbon-trial-4 dist/WordCraft-0.19.1-ribbon.4-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.4 trial" --notes "Windows x64 trial of the ribbon work. Source commit: $GITHUB_SHA. Round 4: Microsoft Fluent icons on every tab (Insert, Design, Layout, References, Mailings, Review, View, Draw, Table and Shape tabs), groups shown inline with direct buttons, Clear Formatting and Enclose as icon buttons in the Home row, a Styles drop-down sized to its content, a thin scrollbar, and the ruler show/hide choice is remembered for every document and across restarts. Checked only in Linux CI screenshots, not on Windows. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows

@@ -21,6 +21,9 @@ def call(method, params=None):
 
 call("auth", {"token": token})
 time.sleep(2)
+call("ui.backstage", {"value": False})
+call("ui.tab", {"tab": "Home"})
+time.sleep(2)
 if mode == "set":
     call("view.ruler", {"value": False})
     time.sleep(2)
@@ -30,5 +33,14 @@ if mode == "set":
 else:
     time.sleep(3)
     call("ui.screenshot", {"path": f"{out}/persist-2-after-restart.png"})
-    print("RULER_STATE", json.dumps(call("view.ruler").get("result")))
+    def find(o, path=""):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if "ruler" in k.lower():
+                    print("RULER_KEY", path + "/" + k, json.dumps(v)[:80])
+                find(v, path + "/" + k)
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                find(v, path + "/" + str(i))
+    find(call("ui.inspect").get("result"))
     call("app.quit")

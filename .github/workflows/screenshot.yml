@@ -160,10 +160,20 @@ jobs:
           # Styles drop-down width: the Home tab is showing; open Styles and measure the popup against the screen.
           sleep 2
           import -window root shots/styles-before.png
-          xdotool mousemove 360 90
-          sleep 1
-          xdotool click 1
-          sleep 3
+          for pos in "692 90" "672 90" "640 90"; do
+            xdotool mousemove $pos
+            sleep 1
+            xdotool click 1
+            sleep 3
+            import -window root shots/styles-open.png
+            convert shots/styles-before.png -crop 1600x795+0+105 +repage /tmp/sa.png
+            convert shots/styles-open.png -crop 1600x795+0+105 +repage /tmp/sb.png
+            convert /tmp/sa.png /tmp/sb.png -compose difference -composite -colorspace Gray -threshold 15% /tmp/sd.png
+            bbox=$(identify -format "%@" /tmp/sd.png)
+            echo "click $pos styles popup bbox: $bbox"
+            [ "$(echo "$bbox" | cut -dx -f1)" -gt 0 ] && break
+            xdotool key Escape; sleep 1
+          done
           import -window root shots/styles-open.png
           convert shots/styles-before.png -crop 1600x795+0+105 +repage /tmp/sa.png
           convert shots/styles-open.png -crop 1600x795+0+105 +repage /tmp/sb.png
