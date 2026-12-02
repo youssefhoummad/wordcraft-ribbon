@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      WORDCRAFT_VERSION: 0.19.1-ribbon.5
+      WORDCRAFT_VERSION: 0.19.1-ribbon.6
     steps:
       - uses: actions/checkout@v4
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
@@ -27,10 +27,11 @@ jobs:
           git -C craft-i18n checkout e56d26244bbac099bfd42e23fb12f78a4be418a7
           git clone https://github.com/storytold/craft-fonts craft-fonts
           git -C craft-fonts checkout b076417b5880bd4154bd22f00695b1d28c6bea83
+          # Trial 6: leave out the Japanese, Chinese and Korean fonts (about 43 MB); Arabic, Latin, Hebrew and the rest stay.
+          grep -v -E "[|] (Jpan|Hans|Hang)" craft-fonts/fonts/manifest.txt > /tmp/manifest.txt && cp /tmp/manifest.txt craft-fonts/fonts/manifest.txt
           echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
           echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
           echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts" >> "$GITHUB_ENV"
-          echo "CRAFT_FONTS_REQUIRED=1" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
@@ -43,19 +44,19 @@ jobs:
           Copy-Item LICENSE-MIT,LICENSE-APACHE,NOTICE,ATTRIBUTION.md dist/WordCraft-ribbon-trial/
           Copy-Item crates/ui-egui/icons/microsoft/LICENSE dist/WordCraft-ribbon-trial/Microsoft-Fluent-LICENSE.txt
           @"
-          WordCraft 0.19.1-ribbon.5 trial, Windows x64
+          WordCraft 0.19.1-ribbon.6 trial, Windows x64
           Source commit: $env:GITHUB_SHA
           Extract the entire folder, then open wordcraft.exe.
           This is an unsigned custom build, not a Microsoft product.
           Built on upstream WordCraft main 647e7261 (2026-12-02). Includes original Microsoft Fluent SVGs, single-row Home controls and ungrouped tab options.
           Exact parity with current Word for the web is NOT verified.
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
-          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.19.1-ribbon.5-windows-x64.zip
-          Get-FileHash dist/WordCraft-0.19.1-ribbon.5-windows-x64.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.19.1-ribbon.6-windows-x64.zip
+          Get-FileHash dist/WordCraft-0.19.1-ribbon.6-windows-x64.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: dist/WordCraft-0.19.1-ribbon.5-windows-x64.zip
+          path: dist/WordCraft-0.19.1-ribbon.6-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
         continue-on-error: true
@@ -63,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-5 dist/WordCraft-0.19.1-ribbon.5-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.5 trial" --notes "Windows x64 trial of the ribbon work, built on upstream storytold/wordcraft main 647e7261 (2026-12-02), newer than the last nightly 20261201 and than v0.19.1. Source commit: $GITHUB_SHA. Round 5: rebased on that upstream; Home has direct Borders, one Align button with an arrow, Line spacing and RTL/LTR buttons, Enclose Characters moved to the three-dot menu; Picture Format, Draw, Design, Layout, References, Review and View groups show all their options directly; Picture Size split into Size and Crop; View Show split in three; the scrollbar is back to the library default; the File menu rows are tighter; the separators between tool groups no longer touch the top and bottom edges. Checked only in Linux CI screenshots, not on Windows. Unsigned custom build; extract the ZIP and run wordcraft.exe."
+          gh release create ribbon-trial-6 dist/WordCraft-0.19.1-ribbon.6-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.6 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02). Source commit: $GITHUB_SHA. Round 5 plus a smaller file: the Japanese, Chinese and Korean fonts are left out (about 43 MB smaller; text in those languages relies on Windows fallback fonts or may show boxes). Checked only in Linux CI screenshots, not on Windows. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows

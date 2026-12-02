@@ -23,10 +23,11 @@ jobs:
           git -C craft-i18n checkout e56d26244bbac099bfd42e23fb12f78a4be418a7
           git clone https://github.com/storytold/craft-fonts craft-fonts
           git -C craft-fonts checkout b076417b5880bd4154bd22f00695b1d28c6bea83
+          # Trial 6: leave out the Japanese, Chinese and Korean fonts (about 43 MB); Arabic, Latin, Hebrew and the rest stay.
+          grep -v -E "[|] (Jpan|Hans|Hang)" craft-fonts/fonts/manifest.txt > /tmp/manifest.txt && cp /tmp/manifest.txt craft-fonts/fonts/manifest.txt
           echo "CRAFT_I18N_DIR=$GITHUB_WORKSPACE/craft-i18n" >> "$GITHUB_ENV"
           echo "CRAFT_I18N_REQUIRED=1" >> "$GITHUB_ENV"
           echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts" >> "$GITHUB_ENV"
-          echo "CRAFT_FONTS_REQUIRED=1" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build
