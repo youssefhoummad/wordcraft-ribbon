@@ -41,6 +41,18 @@ call("insert.shape", {"kind": "ellipse", "width": 120, "height": 80})
 time.sleep(1)
 call("ui.tab", {"tab": "Shape Format"})
 shot("shape-format")
+# A picture, selected on insert: Picture Format. Then the Citations tab.
+import base64, zlib, struct
+def _png(w=120, h=80):
+    raw = b"".join(b"\x00" + bytes([(x * 2) % 256, (y * 3) % 256, 160]) * 1 * 0 + b"".join(bytes([(x * 2) % 256, (y * 3) % 256, 160]) for x in range(w)) for y in range(h))
+    def ch(t, d): return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return b"\x89PNG\r\n\x1a\n" + ch(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + ch(b"IDAT", zlib.compress(raw)) + ch(b"IEND", b"")
+call("insert.picture", {"data": base64.b64encode(_png()).decode()})
+time.sleep(1)
+call("ui.tab", {"tab": "Picture Format"})
+shot("picture-format")
+call("ui.tab", {"tab": "Citations"})
+shot("citations")
 # Home again with the Styles drop-down: report the ui state for the log.
 call("ui.tab", {"tab": "Home"})
 shot("home-after")
