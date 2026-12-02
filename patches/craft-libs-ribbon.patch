@@ -14,7 +14,7 @@ index c769c926f..9941f06bd 100644
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..65856af07 100644
+index 62f2debcc..629d395cd 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -42,14 +42,18 @@ pub struct RibbonGroup<'a> {
@@ -93,10 +93,11 @@ index 62f2debcc..65856af07 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,6 +237,13 @@ impl RibbonRow<'_> {
+@@ -215,7 +237,24 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
+-        levelled_unit(self.ui, id, levels, |ui, at| {
 +        // A one-line ribbon never loses a group: when the groups before this one and this one (as it measured the
 +        // last time it stood inline) do not fit the row's width, it shows as its collapsed button instead.
 +        let width_key = id.with("inline-width");
@@ -104,10 +105,21 @@ index 62f2debcc..65856af07 100644
 +        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
 +        let crowded = simple && group.inline && known.is_some_and(|w| used + w + 2.0 * chevron > view.width());
 +        let mut drawn_inline = false;
-         levelled_unit(self.ui, id, levels, |ui, at| {
++        // The measured slot of a group is kept per face: a group that turns into its button must not be placed in the
++        // slot it measured as an open group.
++        let flag_key = id.with("crowded-flag");
++        let was_crowded = self.ui.ctx().memory(|m| m.data.get_temp::<bool>(flag_key)).unwrap_or(false);
++        if was_crowded != crowded {
++            let ctx = self.ui.ctx().clone();
++            ctx.memory_mut(|m| m.data.insert_temp(flag_key, crowded));
++            ctx.request_repaint();
++        }
++        let slot_id = if crowded { id.with("collapsed-slot") } else { id };
++        levelled_unit(self.ui, slot_id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
-@@ -223,7 +252,7 @@ impl RibbonRow<'_> {
+             let (start, end) = if rtl { (body.max.x - extent, first.max.x) } else { (first.min.x, body.min.x + extent) };
+@@ -223,7 +262,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
              }
@@ -116,7 +128,7 @@ index 62f2debcc..65856af07 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -235,8 +264,17 @@ impl RibbonRow<'_> {
+@@ -235,8 +274,17 @@ impl RibbonRow<'_> {
                  },
                  |ui| group.unit(ui, id, &mut add, level, &room),
              );
