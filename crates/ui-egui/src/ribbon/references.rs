@@ -9,6 +9,21 @@ use craft::ui::display::Divider;
 use craft::ui::layout_components::Stack;
 use craft::ui::menu::MenuItem;
 
+/// The Table of Contents menu: the automatic tables, the custom dialog, Remove.
+pub(super) fn toc_items(ui: &mut egui::Ui) {
+    for (label, params) in [
+        ("Automatic Table 1 (3 levels)", json!({"levels": 3})),
+        ("Automatic Table 2 (2 levels)", json!({"levels": 2, "title": "Table of Contents"})),
+    ] {
+        MenuItem::command(CommandRef::with_params("references.toc", params)).label(crate::tl!(label)).show(ui);
+    }
+    Divider::horizontal().show(ui);
+    MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "toc"})))
+        .label(crate::tl!("Custom Table of Contents…"))
+        .show(ui);
+    MenuItem::command(CommandRef::with_params("references.removeToc", json!({}))).label(crate::tl!("Remove Table of Contents")).show(ui);
+}
+
 pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Table of Contents", crate::tl!("Table of Contents"), IconId::new("toc").into()), |ui| {
         menu_button(
@@ -19,19 +34,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .arrangement(Arrangement::Stacked),
             crate::tl!("Table of Contents"),
             Some("references.toc"),
-            |ui, _| {
-                for (label, params) in [
-                    ("Automatic Table 1 (3 levels)", json!({"levels": 3})),
-                    ("Automatic Table 2 (2 levels)", json!({"levels": 2, "title": "Table of Contents"})),
-                ] {
-                    MenuItem::command(CommandRef::with_params("references.toc", params)).label(crate::tl!(label)).show(ui);
-                }
-                Divider::horizontal().show(ui);
-                MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "toc"})))
-                    .label(crate::tl!("Custom Table of Contents…"))
-                    .show(ui);
-                MenuItem::command(CommandRef::with_params("references.removeToc", json!({}))).label(crate::tl!("Remove Table of Contents")).show(ui);
-            },
+            |ui, _| toc_items(ui),
         );
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(

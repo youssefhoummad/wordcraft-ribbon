@@ -22,7 +22,7 @@ use serde_json::Value;
 use super::{Ui, WordApp, json};
 use crate::colors::{Remember, Target};
 
-fn paragraph_tools_label() -> String {
+pub(super) fn paragraph_tools_label() -> String {
     if crate::i18n::current().code() == "ar" { "أدوات الفقرة".to_string() } else { tl!("Paragraph Tools").to_string() }
 }
 
@@ -82,7 +82,7 @@ fn bullet_list_items(ui: &mut Ui, app: &mut WordApp) {
 }
 
 /// The Bullets drop-down: the Bullet Library as tiles, None, and the list-level rows.
-fn bullets_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
+pub(super) fn bullets_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     MenuItem::heading(tl!("Bullet Library").to_string()).show(ui);
     let source = keyed(&BULLETS, |c| *c);
     let out = TileGrid::new(tl!("Bullet Library").to_string())
@@ -107,6 +107,134 @@ fn bullets_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     bullet_list_items(ui, app);
 }
 
+/// The Numbering drop-down: the number styles, Restart at 1 and None.
+pub(super) fn numbering_menu(ui: &mut Ui) {
+    for (l, k) in [
+        ("1. 2. 3.", "numbered"),
+        ("1) 2) 3)", "numberedParen"),
+        ("I. II. III.", "outline"),
+        ("A. B. C.", "upperLetter"),
+        ("a) b) c)", "lowerLetter"),
+        ("i. ii. iii.", "lowerRoman"),
+    ] {
+        MenuItem::command(CommandRef::with_params("para.numbering", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
+    }
+    Divider::horizontal().show(ui);
+    MenuItem::command(CommandRef::new("para.restartNumbering")).label(tl!("Restart at 1").to_string()).show(ui);
+    MenuItem::command(CommandRef::with_params("para.numbering", json!({"off": true})))
+        .label(tl!("None").to_string())
+        .show(ui);
+}
+
+/// The Multilevel List drop-down: the presets, the heading-linked lists, Define New and the level rows.
+pub(super) fn multilevel_menu(ui: &mut Ui) {
+    for (l, k) in [("1. 1.1. 1.1.1.", "legal"), ("I. A. 1. a.", "outline")] {
+        MenuItem::command(CommandRef::with_params("para.multilevel", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
+    }
+    Divider::horizontal().show(ui);
+    // Lists linked to the heading styles: the headings carry the numbers. Each item
+    // reads as its first three levels, number then (translated) style name.
+    for (numbers, k) in [
+        (["1", "1.1", "1.1.1"], "headings"),
+        (["Article I.", "Section 1.01", "(a)"], "article"),
+        (["I.", "A.", "1."], "outlineHeadings"),
+        (["Chapter 1", "", ""], "chapter"),
+    ] {
+        let text = numbers
+            .iter()
+            .zip(["Heading 1", "Heading 2", "Heading 3"])
+            .map(|(n, h)| if n.is_empty() { tl!(h).to_string() } else { format!("{} {}", tl!(n), tl!(h)) })
+            .collect::<Vec<_>>()
+            .join(" / ");
+        MenuItem::command(CommandRef::with_params("list.multilevelPreset", json!({"preset": k}))).label(text).show(ui);
+    }
+    Divider::horizontal().show(ui);
+    MenuItem::command(CommandRef::new("list.define")).label(tl!("Define New Multilevel List…").to_string()).show(ui);
+    Divider::horizontal().show(ui);
+    for lv in 0..5u64 {
+        MenuItem::command(CommandRef::with_params("para.listLevel", json!({"level": lv})))
+            .label(format!("Change to Level {}", lv + 1))
+            .show(ui);
+    }
+}
+
+/// The Line and Paragraph Spacing drop-down.
+pub(super) fn line_spacing_menu(ui: &mut Ui) {
+    for v in [1.0, 1.15, 1.5, 2.0, 2.5, 3.0] {
+        MenuItem::command(CommandRef::with_params("para.lineSpacing", json!({"value": v}))).label(format!("{v}")).show(ui);
+    }
+    Divider::horizontal().show(ui);
+    for (label, id) in [
+        ("Add Space Before Paragraph", "para.addSpaceBefore"),
+        ("Remove Space After Paragraph", "para.removeSpaceAfter"),
+        ("Line Spacing Options…", "para.dialog"),
+    ] {
+        MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+    }
+}
+
+/// The Borders drop-down.
+pub(super) fn borders_menu(ui: &mut Ui) {
+    for (l, k) in [
+        ("Bottom Border", "bottom"),
+        ("Top Border", "top"),
+        ("Left Border", "left"),
+        ("Right Border", "right"),
+        ("No Border", "none"),
+        ("All Borders", "all"),
+        ("Outside Borders", "outside"),
+        ("Inside Borders", "inside"),
+    ] {
+        MenuItem::command(CommandRef::with_params("para.borders", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
+    }
+    Divider::horizontal().show(ui);
+    MenuItem::command(CommandRef::new("insert.horizontalLine")).label(tl!("Horizontal Line").to_string()).show(ui);
+    MenuItem::command(CommandRef::new("para.borders")).label(tl!("Borders and Shading…").to_string()).show(ui);
+}
+
+/// The Change Case drop-down.
+pub(super) fn change_case_menu(ui: &mut Ui) {
+    for (label, mode) in [
+        ("Sentence case.", "sentence"),
+        ("lowercase", "lower"),
+        ("UPPERCASE", "upper"),
+        ("Capitalize Each Word", "title"),
+        ("tOGGLE cASE", "toggle"),
+    ] {
+        MenuItem::command(CommandRef::with_params("format.changeCase", json!({"mode": mode})))
+            .label(tl!(label).to_string())
+            .show(ui);
+    }
+}
+
+/// The Paragraph Tools drop-down (#5043): conversions and cleanup over the selection, or the
+/// whole document with Ctrl+A first (the commands take `scope: "all"` for that as well).
+pub(super) fn paragraph_tools_menu(ui: &mut Ui) {
+    let run = |ui: &mut Ui, label: &str, id: &str, params: Value| {
+        MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
+    };
+    run(ui, "Split Lines into Paragraphs", "para.convertBreaks", json!({}));
+    run(ui, "Add Blank Paragraphs Between", "para.blankBetween", json!({}));
+    run(ui, "Separate Paragraphs", "para.separateParagraphs", json!({}));
+    Divider::horizontal().show(ui);
+    run(ui, "Delete Blank Paragraphs", "para.removeBlank", json!({}));
+    run(ui, "Remove Leading Spaces", "para.trimLeadingSpaces", json!({}));
+    run(ui, "Remove Extra Spaces", "para.removeExtraSpaces", json!({}));
+    Divider::horizontal().show(ui);
+    run(ui, "Indent Leading Spaces", "para.spacesToIndent", json!({}));
+    run(ui, "Indents to Leading Spaces", "para.indentToSpaces", json!({}));
+    run(ui, "Join Lines", "para.removeLineBreaks", json!({}));
+    Divider::horizontal().show(ui);
+    // The whole document, not just the selection.
+    for (l, id) in [
+        ("Delete Blank Paragraphs in the Whole Document", "para.removeBlank"),
+        ("Remove Leading Spaces in the Whole Document", "para.trimLeadingSpaces"),
+        ("Remove Extra Spaces in the Whole Document", "para.removeExtraSpaces"),
+    ] {
+        run(ui, l, id, json!({"scope": "all"}));
+    }
+}
+
 /// One Bullet Library tile. The interface fonts have no ➢, so its tile draws the arrowhead, scaled from the tile.
 fn paint_bullet(cx: &craft::ui::primitives::ContentPainterCx<'_>, r: egui::Rect, c: &str) {
     let ink = cx.ink();
@@ -124,7 +252,7 @@ fn paint_bullet(cx: &craft::ui::primitives::ContentPainterCx<'_>, r: egui::Rect,
 }
 
 /// The Text Effects and Typography menu.
-fn text_effects_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
+pub(super) fn text_effects_menu(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     super::galleries::wordart(ui, cx, app, "format.textEffects");
     Divider::horizontal().show(ui);
     let theme = app.session.doc.settings.theme_colors.clone();
@@ -224,19 +352,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             .show(ui);
                     }
                     let face = Button::new(tl!("Change Case").to_string()).icon(crate::icons::spec("case")).tooltip(tl!("Change Case").to_string());
-                    menu_button(ui, face, tl!("Change Case").to_string(), Some("format.changeCase"), |ui, _| {
-                        for (label, mode) in [
-                            ("Sentence case.", "sentence"),
-                            ("lowercase", "lower"),
-                            ("UPPERCASE", "upper"),
-                            ("Capitalize Each Word", "title"),
-                            ("tOGGLE cASE", "toggle"),
-                        ] {
-                            MenuItem::command(CommandRef::with_params("format.changeCase", json!({"mode": mode})))
-                                .label(tl!(label).to_string())
-                                .show(ui);
-                        }
-                    });
+                    menu_button(ui, face, tl!("Change Case").to_string(), Some("format.changeCase"), |ui, _| change_case_menu(ui));
                     for (icon, tip, id) in [("clear", "Clear All Formatting", "format.clear"), ("phonetic", "Phonetic Guide", "format.phonetic")] {
                         IconButton::command(crate::icons::spec(icon), CommandRef::new(id))
                             .label(tl!(tip).to_string())
@@ -308,23 +424,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.numbering", json!({})),
-                        SplitMenu::Body(Box::new(|ui, _| {
-                            for (l, k) in [
-                                ("1. 2. 3.", "numbered"),
-                                ("1) 2) 3)", "numberedParen"),
-                                ("I. II. III.", "outline"),
-                                ("A. B. C.", "upperLetter"),
-                                ("a) b) c)", "lowerLetter"),
-                                ("i. ii. iii.", "lowerRoman"),
-                            ] {
-                                MenuItem::command(CommandRef::with_params("para.numbering", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
-                            }
-                            Divider::horizontal().show(ui);
-                            MenuItem::command(CommandRef::new("para.restartNumbering")).label(tl!("Restart at 1").to_string()).show(ui);
-                            MenuItem::command(CommandRef::with_params("para.numbering", json!({"off": true})))
-                                .label(tl!("None").to_string())
-                                .show(ui);
-                        })),
+                        SplitMenu::Body(Box::new(|ui, _| numbering_menu(ui))),
                     )
                     .icon(crate::icons::spec("numbering"))
                     .selected(lists.numbering)
@@ -332,36 +432,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .show(ui);
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.multilevel", json!({})),
-                        SplitMenu::Body(Box::new(|ui, _| {
-                            for (l, k) in [("1. 1.1. 1.1.1.", "legal"), ("I. A. 1. a.", "outline")] {
-                                MenuItem::command(CommandRef::with_params("para.multilevel", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
-                            }
-                            Divider::horizontal().show(ui);
-                            // Lists linked to the heading styles: the headings carry the numbers. Each item
-                            // reads as its first three levels, number then (translated) style name.
-                            for (numbers, k) in [
-                                (["1", "1.1", "1.1.1"], "headings"),
-                                (["Article I.", "Section 1.01", "(a)"], "article"),
-                                (["I.", "A.", "1."], "outlineHeadings"),
-                                (["Chapter 1", "", ""], "chapter"),
-                            ] {
-                                let text = numbers
-                                    .iter()
-                                    .zip(["Heading 1", "Heading 2", "Heading 3"])
-                                    .map(|(n, h)| if n.is_empty() { tl!(h).to_string() } else { format!("{} {}", tl!(n), tl!(h)) })
-                                    .collect::<Vec<_>>()
-                                    .join(" / ");
-                                MenuItem::command(CommandRef::with_params("list.multilevelPreset", json!({"preset": k}))).label(text).show(ui);
-                            }
-                            Divider::horizontal().show(ui);
-                            MenuItem::command(CommandRef::new("list.define")).label(tl!("Define New Multilevel List…").to_string()).show(ui);
-                            Divider::horizontal().show(ui);
-                            for lv in 0..5u64 {
-                                MenuItem::command(CommandRef::with_params("para.listLevel", json!({"level": lv})))
-                                    .label(format!("Change to Level {}", lv + 1))
-                                    .show(ui);
-                            }
-                        })),
+                        SplitMenu::Body(Box::new(|ui, _| multilevel_menu(ui))),
                     )
                     .icon(crate::icons::spec("multilevel"))
                     .selected(lists.multilevel)
@@ -401,39 +472,11 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     let face = Button::new(tl!("Line and Paragraph Spacing").to_string())
                         .icon(IconId::new("lineSpacing"))
                         .tooltip(tl!("Line and Paragraph Spacing").to_string());
-                    menu_button(ui, face, tl!("Line and Paragraph Spacing").to_string(), Some("para.lineSpacing"), |ui, _| {
-                        for v in [1.0, 1.15, 1.5, 2.0, 2.5, 3.0] {
-                            MenuItem::command(CommandRef::with_params("para.lineSpacing", json!({"value": v}))).label(format!("{v}")).show(ui);
-                        }
-                        Divider::horizontal().show(ui);
-                        for (label, id) in [
-                            ("Add Space Before Paragraph", "para.addSpaceBefore"),
-                            ("Remove Space After Paragraph", "para.removeSpaceAfter"),
-                            ("Line Spacing Options…", "para.dialog"),
-                        ] {
-                            MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
-                        }
-                    });
+                    menu_button(ui, face, tl!("Line and Paragraph Spacing").to_string(), Some("para.lineSpacing"), |ui, _| line_spacing_menu(ui));
                     crate::colors::shading_split(ui, app, tl!("Shading"), Target::cmd("para.shading").remember(Remember::Shading));
                     SplitButton::<String>::command(
                         CommandRef::with_params("para.borders", json!({"kind": "bottom"})),
-                        SplitMenu::Body(Box::new(|ui, _| {
-                            for (l, k) in [
-                                ("Bottom Border", "bottom"),
-                                ("Top Border", "top"),
-                                ("Left Border", "left"),
-                                ("Right Border", "right"),
-                                ("No Border", "none"),
-                                ("All Borders", "all"),
-                                ("Outside Borders", "outside"),
-                                ("Inside Borders", "inside"),
-                            ] {
-                                MenuItem::command(CommandRef::with_params("para.borders", json!({"kind": k}))).label(tl!(l).to_string()).show(ui);
-                            }
-                            Divider::horizontal().show(ui);
-                            MenuItem::command(CommandRef::new("insert.horizontalLine")).label(tl!("Horizontal Line").to_string()).show(ui);
-                            MenuItem::command(CommandRef::new("para.borders")).label(tl!("Borders and Shading…").to_string()).show(ui);
-                        })),
+                        SplitMenu::Body(Box::new(|ui, _| borders_menu(ui))),
                     )
                     .icon(IconId::new("borders"))
                     .tooltip(tl!("Borders").to_string())
@@ -449,31 +492,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(crate::icons::spec("pilcrow"))
             .tooltip(paragraph_tools_label())
             .arrangement(Arrangement::Stacked);
-        menu_button(ui, face, paragraph_tools_label(), None, |ui, _| {
-            let run = |ui: &mut Ui, label: &str, id: &str, params: Value| {
-                MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
-            };
-            run(ui, "Split Lines into Paragraphs", "para.convertBreaks", json!({}));
-            run(ui, "Add Blank Paragraphs Between", "para.blankBetween", json!({}));
-            run(ui, "Separate Paragraphs", "para.separateParagraphs", json!({}));
-            Divider::horizontal().show(ui);
-            run(ui, "Delete Blank Paragraphs", "para.removeBlank", json!({}));
-            run(ui, "Remove Leading Spaces", "para.trimLeadingSpaces", json!({}));
-            run(ui, "Remove Extra Spaces", "para.removeExtraSpaces", json!({}));
-            Divider::horizontal().show(ui);
-            run(ui, "Indent Leading Spaces", "para.spacesToIndent", json!({}));
-            run(ui, "Indents to Leading Spaces", "para.indentToSpaces", json!({}));
-            run(ui, "Join Lines", "para.removeLineBreaks", json!({}));
-            Divider::horizontal().show(ui);
-            // The whole document, not just the selection.
-            for (l, id) in [
-                ("Delete Blank Paragraphs in the Whole Document", "para.removeBlank"),
-                ("Remove Leading Spaces in the Whole Document", "para.trimLeadingSpaces"),
-                ("Remove Extra Spaces in the Whole Document", "para.removeExtraSpaces"),
-            ] {
-                run(ui, l, id, json!({"scope": "all"}));
-            }
-        });
+        menu_button(ui, face, paragraph_tools_label(), None, |ui, _| paragraph_tools_menu(ui));
     };
     let mut body_styles = |ui: &mut Ui, app: &mut WordApp| {
         super::galleries::styles_list(ui, app, st.get("style").and_then(Value::as_str));

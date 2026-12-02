@@ -62,7 +62,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Tables", crate::tl!("Tables"), IconId::new("table").into()), |ui| {
+    row.group(RibbonGroup::new("Tables", crate::tl!("Tables"), IconId::new("table").into()).inline(), |ui| {
         let closed = menu_button(
             ui,
             Button::new(crate::tl!("Table")).icon(IconId::new("table")).tooltip(crate::tl!("Add a Table")).arrangement(Arrangement::Stacked),
@@ -96,15 +96,16 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             app.canvas.table_preview = None;
         }
     });
-    row.group(RibbonGroup::new("Illustrations", crate::tl!("Illustrations"), IconId::new("picture").into()), |ui| {
+    // The simplified ribbon's Illustrations: Pictures, Shapes, an Illustrations drop-down (Diagram and
+    // Chart) and Icons, each a direct button of the tab.
+    row.group(RibbonGroup::new("Illustrations", crate::tl!("Illustrations"), IconId::new("picture").into()).inline(), |ui| {
         Button::command(CommandRef::with_params("insert.picture", json!({})))
             .label(crate::tl!("Pictures"))
             .icon(IconId::new("picture"))
-            .arrangement(Arrangement::Stacked)
             .show(ui);
         menu_button(
             ui,
-            Button::new(crate::tl!("Shapes")).icon(IconId::new("shapes")).tooltip(crate::tl!("Shapes")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Shapes")).icon(IconId::new("shapes")).tooltip(crate::tl!("Shapes")),
             crate::tl!("Shapes"),
             Some("insert.shape"),
             |ui, cx| {
@@ -131,13 +132,40 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 let _ = cx;
             },
         );
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            for (key, label, id) in
-                [("icons", "Icons", "insert.icon"), ("smartArt", "Diagram", "insert.smartArt"), ("chart", "Chart", "insert.chart")]
-            {
-                Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
-            }
-        });
+        menu_button(
+            ui,
+            Button::new(crate::tl!("Illustrations")).icon(crate::icons::spec("smartArt")).tooltip(crate::tl!("Illustrations")),
+            crate::tl!("Illustrations"),
+            None,
+            |ui, _| {
+                MenuItem::command(CommandRef::with_params("insert.smartArt", json!({})))
+                    .label(crate::tl!("Diagram"))
+                    .icon(crate::icons::spec("smartArt"))
+                    .show(ui);
+                MenuItem::command(CommandRef::with_params("insert.chart", json!({})))
+                    .label(crate::tl!("Chart"))
+                    .icon(crate::icons::spec("chart"))
+                    .show(ui);
+            },
+        );
+        Button::command(CommandRef::with_params("insert.icon", json!({})))
+            .label(crate::tl!("Icons"))
+            .icon(crate::icons::spec("icons"))
+            .show(ui);
+    });
+    // Bookmark and Table of Contents as direct buttons of the tab.
+    row.group(RibbonGroup::new("insert.bookmarkToc", crate::tl!("Bookmark"), IconId::new("wordcraft.bookmark").into()).inline(), |ui| {
+        Button::command(CommandRef::with_params("ui.dialog", json!({"name": "bookmark"})))
+            .label(crate::tl!("Bookmark"))
+            .icon(IconId::new("wordcraft.bookmark"))
+            .show(ui);
+        menu_button(
+            ui,
+            Button::new(crate::tl!("Table of Contents")).icon(IconId::new("toc")).tooltip(crate::tl!("Table of Contents")),
+            crate::tl!("Table of Contents"),
+            Some("references.toc"),
+            |ui, _| super::references::toc_items(ui),
+        );
     });
     row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -155,11 +183,10 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Comments", crate::tl!("Comments"), IconId::new("newComment").into()), |ui| {
+    row.group(RibbonGroup::new("Comments", crate::tl!("Comments"), IconId::new("newComment").into()).inline(), |ui| {
         Button::command(CommandRef::with_params("review.newComment", json!({})))
             .label(crate::tl!("Comment"))
             .icon(IconId::new("newComment"))
-            .arrangement(Arrangement::Stacked)
             .show(ui);
     });
     row.group(RibbonGroup::new("Header & Footer", crate::tl!("Header & Footer"), IconId::new("header").into()), |ui| {

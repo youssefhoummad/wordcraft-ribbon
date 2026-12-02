@@ -11,7 +11,7 @@ use craft::ui::layout_components::Stack;
 use craft::ui::menu::MenuItem;
 
 pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("Themes", crate::tl!("Themes"), IconId::new("themes").into()), |ui| {
+    row.group(RibbonGroup::new("Themes", crate::tl!("Themes"), IconId::new("themes").into()).inline(), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Themes")).icon(IconId::new("themes")).tooltip(crate::tl!("Themes")).arrangement(Arrangement::Stacked),
@@ -84,7 +84,9 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Page Background", crate::tl!("Page Background"), IconId::new("pageColor").into()), |ui| {
+    // No "Page Background" drop-down in the simplified ribbon: Watermark, Page Color and Page
+    // Borders are direct buttons of the tab.
+    row.group(RibbonGroup::new("Page Background", crate::tl!("Page Background"), IconId::new("pageColor").into()).inline(), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Watermark"))

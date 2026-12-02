@@ -1,23 +1,36 @@
-//! Single-row Home commands, followed by the existing groups as dropdowns.
+//! Single-row Home: quick formatting, Styles, Paragraph Tools and Editing inline in the row, the
+//! commands the row has no room for under one "…" menu (so the menu never repeats the row).
+use craft::behavior::IconId;
 use craft::keymap::CommandRef;
 use craft::menu::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Button, IconButton, ToggleButton};
+use craft::ui::buttons::{Button, IconButton, SplitButton, SplitMenu, ToggleButton};
 use craft::ui::contract::{Bind, Props as _, Show as _};
+use craft::ui::display::Divider;
+use craft::ui::menu::{Menu, MenuItem};
 use serde_json::{Value, json};
+
+use super::home as classic;
 use super::{WordApp, common::menu_button};
+use crate::colors::Remember;
+use crate::colors::Target;
 
 /// Thin vertical divider between clusters of icons, as in the reference ribbon.
 fn divider(ui: &mut egui::Ui) {
     ui.add(egui::Separator::default().vertical().spacing(8.0));
 }
 
+/// The "…" button's name: Word's own name for the overflow button ("أوامر إضافية" in Arabic Word).
+fn more_commands_label() -> String {
+    if crate::i18n::current().code() == "ar" { "أوامر إضافية".to_string() } else { tl!("More Commands").to_string() }
+}
+
 pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let st = wordcraft_engine::cmd::format::cached_state(&app.session);
-    row.group(RibbonGroup::new("quick-format", tl!("Font").to_string(), crate::icons::spec("fonts")).inline(), |ui| {
+    row.group(RibbonGroup::new("quick-format", tl!("Home").to_string(), crate::icons::spec("fonts")).inline(), |ui| {
         let face = Button::new(tl!("Paste").to_string()).icon(crate::icons::spec("paste"));
         menu_button(ui, face, tl!("Paste").to_string(), Some("edit.paste"), |ui, _| {
             for (label, id) in [("Paste", "edit.paste"), ("Keep Text Only", "edit.pasteText"), ("Paste Special…", "edit.pasteSpecial")] {
-                craft::ui::menu::MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+                MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
             }
         });
         for (name, label, id) in [("cut", "Cut", "edit.cut"), ("copy", "Copy", "edit.copy"), ("painter", "Format Painter", "edit.formatPainter")] {
@@ -44,10 +57,101 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         crate::colors::highlight_split(ui, app, tl!("Text Highlight Color"));
         crate::colors::font_color_split(ui, app, tl!("Font Color"), crate::colors::Target::cmd("format.color").remember(crate::colors::Remember::FontColor));
         divider(ui);
-        for (name, label, id) in [("bullets", "Bullets", "para.bullets"), ("numbering", "Numbering", "para.numbering"), ("outdent", "Decrease Indent", "para.outdent"), ("indent", "Increase Indent", "para.indent"), ("alignLeft", "Align Left", "para.alignLeft"), ("alignCenter", "Center", "para.alignCenter"), ("alignRight", "Align Right", "para.alignRight"), ("justify", "Justify", "para.justify")] {
+        // Bullets and Numbering as split buttons: the face toggles, the arrow changes the list's look.
+        let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| wordcraft_engine::cmd::para::selection_para(&app.session));
+        let lists = wordcraft_engine::cmd::para::list_buttons(&app.session.doc, rp.as_ref().and_then(|r| r.numbering));
+        SplitButton::<String>::command(
+            CommandRef::with_params("para.bullets", json!({})),
+            SplitMenu::Body(Box::new(|ui, cx| classic::bullets_menu(ui, cx, app))),
+        )
+        .icon(IconId::new("bullets"))
+        .selected(lists.bullets)
+        .tooltip(tl!("Bullets").to_string())
+        .show(ui);
+        SplitButton::<String>::command(
+            CommandRef::with_params("para.numbering", json!({})),
+            SplitMenu::Body(Box::new(|ui, _| classic::numbering_menu(ui))),
+        )
+        .icon(crate::icons::spec("numbering"))
+        .selected(lists.numbering)
+        .tooltip(tl!("Numbering").to_string())
+        .show(ui);
+        for (name, label, id) in [("outdent", "Decrease Indent", "para.outdent"), ("indent", "Increase Indent", "para.indent"), ("alignLeft", "Align Left", "para.alignLeft"), ("alignCenter", "Center", "para.alignCenter"), ("alignRight", "Align Right", "para.alignRight"), ("justify", "Justify", "para.justify")] {
             IconButton::command(crate::icons::spec(name), CommandRef::new(id)).label(tl!(label).to_string()).tooltip(tl!(label).to_string()).show(ui);
         }
+        divider(ui);
+        // Styles: a bounded drop-down of the style rows, open until a style is picked.
+        let face = Button::new(tl!("Styles").to_string()).icon(crate::icons::spec("styles")).tooltip(tl!("Styles").to_string());
+        menu_button(ui, face, tl!("Styles").to_string(), Some("styles.pane"), |ui, cx| {
+            super::galleries::styles_menu(ui, cx, app, st.get("style").and_then(Value::as_str));
+        });
+        // Paragraph Tools: one click opens its commands.
+        let label = classic::paragraph_tools_label();
+        let face = Button::new(label.clone()).icon(crate::icons::spec("pilcrow")).tooltip(label.clone());
+        menu_button(ui, face, label, None, |ui, _| classic::paragraph_tools_menu(ui));
+        divider(ui);
+        let face = Button::new(tl!("Find").to_string()).icon(IconId::new("find")).tooltip(tl!("Find").to_string());
+        menu_button(ui, face, tl!("Find").to_string(), Some("edit.find"), |ui, _| {
+            // As in Word: Find searches in the Navigation pane; Advanced Find is the dialog (#712).
+            for (label, id, params) in [
+                ("Find", "edit.find", json!({})),
+                ("Advanced Find…", "edit.advancedFind", json!({})),
+                ("Go To…", "ui.dialog", json!({"name": "goto"})),
+            ] {
+                MenuItem::command(CommandRef::with_params(id, params)).label(tl!(label).to_string()).show(ui);
+            }
+        });
+        IconButton::command(crate::icons::spec("replace"), CommandRef::with_params("ui.dialog", json!({"name": "replace"})))
+            .label(tl!("Replace").to_string())
+            .tooltip(tl!("Replace").to_string())
+            .show(ui);
+        let face = Button::new(tl!("Select").to_string()).icon(IconId::new("select")).tooltip(tl!("Select").to_string());
+        menu_button(ui, face, tl!("Select").to_string(), Some("select.all"), |ui, _| {
+            for (label, id) in [("Select All", "select.all"), ("Select Paragraph", "select.paragraph"), ("Select Sentence", "select.sentence")] {
+                MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+            }
+        });
+        divider(ui);
+        IconButton::command(IconId::new("dictate"), CommandRef::new("tools.dictate"))
+            .label(tl!("Dictate").to_string())
+            .tooltip(tl!("Dictate").to_string())
+            .show(ui);
+        IconButton::command(crate::icons::spec("editor"), CommandRef::new("review.spelling"))
+            .label(tl!("Editor").to_string())
+            .tooltip(tl!("Editor").to_string())
+            .show(ui);
+        divider(ui);
+        // The commands the single row has no room for. Nothing here repeats a button of the row.
+        let face = Button::new(more_commands_label()).icon(crate::icons::spec("more")).tooltip(more_commands_label());
+        menu_button(ui, face, more_commands_label(), None, |ui, cx| {
+            let _ = cx;
+            Menu::submenu_row(ui, tl!("Change Case").to_string(), |ui, _| classic::change_case_menu(ui));
+            MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui);
+            Menu::submenu_row(ui, tl!("Text Effects and Typography").to_string(), |ui, cx| classic::text_effects_menu(ui, cx, app));
+            for (label, id) in [
+                ("Subscript", "format.subscript"),
+                ("Superscript", "format.superscript"),
+                ("Character Border", "format.border"),
+                ("Enclose Characters", "format.enclose"),
+                ("Phonetic Guide", "format.phonetic"),
+            ] {
+                MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+            }
+            Divider::horizontal().show(ui);
+            Menu::submenu_row(ui, tl!("Multilevel List").to_string(), |ui, _| classic::multilevel_menu(ui));
+            Menu::submenu_row(ui, tl!("Line and Paragraph Spacing").to_string(), |ui, _| classic::line_spacing_menu(ui));
+            Menu::submenu_row(ui, tl!("Shading").to_string(), |ui, _| {
+                let _ = crate::colors::menu(ui, app, Target::cmd("para.shading").remember(Remember::Shading));
+            });
+            Menu::submenu_row(ui, tl!("Borders").to_string(), |ui, _| classic::borders_menu(ui));
+            for (label, id) in [
+                ("Sort", "para.sort"),
+                ("Show/Hide ¶", "view.marks"),
+                ("Left-to-Right Text Direction", "para.ltr"),
+                ("Right-to-Left Text Direction", "para.rtl"),
+            ] {
+                MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+            }
+        });
     });
-    // Every less-common control remains available through its original labelled group.
-    super::home::home(row, app);
 }

@@ -139,8 +139,8 @@ fn image_items<'a>(kind: &str, entries: &[(String, String)], makers: &'a [Maker<
         .collect()
 }
 
-/// Home > Styles as a vertical list: every style named in its own look, Clear Formatting at the bottom.
-pub(crate) fn styles_list(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
+/// The style rows of the Styles list: every style named in its own look. Returns the picked style id.
+fn style_rows(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) -> Option<String> {
     let dark = interface_mode(ui) == Mode::Dark;
     let entries = app.previews.style_gallery(&app.session.doc, app.session.rev());
     let current = current.unwrap_or("Normal").to_string();
@@ -176,14 +176,34 @@ pub(crate) fn styles_list(ui: &mut Ui, app: &mut WordApp, current: Option<&str>)
                 picked = Some(id.clone());
             }
         }
-        ui.separator();
-        if MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui).ran {
-            craft::ui::runtime::overlay::close_popups(ui.ctx());
-        }
     });
+    picked
+}
+
+/// Home > Styles as a vertical list: every style named in its own look, Clear Formatting at the bottom.
+pub(crate) fn styles_list(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
+    let picked = style_rows(ui, app, current);
+    ui.separator();
+    if MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui).ran {
+        craft::ui::runtime::overlay::close_popups(ui.ctx());
+    }
     if let Some(id) = picked {
         let _ = app.run("para.style", json!({"style": id}));
         craft::ui::runtime::overlay::close_popups(ui.ctx());
+    }
+}
+
+/// The simplified ribbon's Styles drop-down: the style rows in a bounded menu that stays open until a
+/// pick, which closes it through the menu's own body.
+pub(crate) fn styles_menu(ui: &mut Ui, cx: &mut craft::ui::contract::BodyCx<'_>, app: &mut WordApp, current: Option<&str>) {
+    let picked = style_rows(ui, app, current);
+    ui.separator();
+    if MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui).ran {
+        cx.request_close();
+    }
+    if let Some(id) = picked {
+        let _ = app.run("para.style", json!({"style": id}));
+        cx.request_close();
     }
 }
 
