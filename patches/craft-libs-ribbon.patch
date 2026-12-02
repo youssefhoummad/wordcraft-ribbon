@@ -14,7 +14,7 @@ index c769c926f..9941f06bd 100644
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..ccbb7cfba 100644
+index 62f2debcc..65856af07 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -42,14 +42,18 @@ pub struct RibbonGroup<'a> {
@@ -93,15 +93,47 @@ index 62f2debcc..ccbb7cfba 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -223,7 +245,7 @@ impl RibbonRow<'_> {
+@@ -215,6 +237,13 @@ impl RibbonRow<'_> {
+         let rtl = Env::of(self.ui).direction.is_rtl();
+         let extent = scroll_extent(self.ui.ctx(), self.owner).x;
+         let first = self.groups.first().copied();
++        // A one-line ribbon never loses a group: when the groups before this one and this one (as it measured the
++        // last time it stood inline) do not fit the row's width, it shows as its collapsed button instead.
++        let width_key = id.with("inline-width");
++        let used: f32 = self.groups.iter().map(|rect| rect.width()).sum();
++        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
++        let crowded = simple && group.inline && known.is_some_and(|w| used + w + 2.0 * chevron > view.width());
++        let mut drawn_inline = false;
+         levelled_unit(self.ui, id, levels, |ui, at| {
+             let unit = ui.max_rect();
+             let first = first.unwrap_or(unit);
+@@ -223,7 +252,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
              }
 -            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
-+            let level = if simple { if group.inline { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
++            let level = if simple { if group.inline && !crowded { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
+@@ -235,8 +264,17 @@ impl RibbonRow<'_> {
+                 },
+                 |ui| group.unit(ui, id, &mut add, level, &room),
+             );
++            drawn_inline = simple && group.inline && !crowded;
+             shown = Some(rect);
+         });
++        if drawn_inline && let Some(rect) = shown {
++            let ctx = self.ui.ctx().clone();
++            let before = known.unwrap_or(0.0);
++            if (before - rect.width()).abs() > 0.5 {
++                ctx.memory_mut(|m| m.data.insert_temp(width_key, rect.width()));
++                ctx.request_repaint();
++            }
++        }
+         if let Some(rect) = shown {
+             self.groups.push(rect);
+         }
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
 index 43bd54073..300fb2b3e 100644
 --- a/crates/ui-contract/src/layout/body.rs

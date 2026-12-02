@@ -26,10 +26,12 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("Document Formatting", crate::tl!("Document Formatting"), IconId::new("colors").into()).inline(), |ui| {
         // The style-set previews stand in a drop-down: their tiles made the tab as tall as a gallery.
+        // The catalogues have no Arabic for this name, so Arabic gets its own.
+        let name: String = if crate::i18n::current().code().starts_with("ar") { "مجموعات الأنماط".to_string() } else { crate::tl!("Style Sets").to_string() };
         menu_button(
             ui,
-            Button::new(crate::tl!("Style Sets")).icon(IconId::new("colors")).tooltip(crate::tl!("Style Sets")).arrangement(Arrangement::Inline),
-            crate::tl!("Style Sets"),
+            Button::new(name.clone()).icon(IconId::new("colors")).tooltip(name.clone()).arrangement(Arrangement::Inline),
+            name,
             None,
             |ui, _| super::galleries::style_sets(ui, app),
         );
