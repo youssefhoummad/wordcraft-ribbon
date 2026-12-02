@@ -158,6 +158,19 @@ index caa9685b9..6a6221b55 100644
      }
  
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
+diff --git a/crates/ui-widgets/src/buttons/button.rs b/crates/ui-widgets/src/buttons/button.rs
+index 19f7fd0fa..c104a69d7 100644
+--- a/crates/ui-widgets/src/buttons/button.rs
++++ b/crates/ui-widgets/src/buttons/button.rs
+@@ -358,7 +358,7 @@ impl Component for Button<'_> {
+         if cx.env::<super::ControlPlace>() == super::ControlPlace::SideMenu && key.arrangement == Arrangement::Inline {
+             let pad = &cx.tokens.space.pad;
+             style.text.role = TypeRole::BodyLarge;
+-            style.metrics.padding = Insets::new(pad.roomy, pad.roomy, pad.segment, pad.segment);
++            style.metrics.padding = Insets::new(pad.roomy, pad.roomy, pad.segment * 0.4, pad.segment * 0.4);
+             let (text, fill) = side_menu_ink(cx);
+             style.text.color = text.clone();
+             // A place's icon is the large icon, not a control's standard one, set off from its name by a section gap: a
 diff --git a/crates/ui-widgets/src/buttons/face.rs b/crates/ui-widgets/src/buttons/face.rs
 index 6fe074abf..0f1bff773 100644
 --- a/crates/ui-widgets/src/buttons/face.rs
