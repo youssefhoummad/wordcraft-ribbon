@@ -228,3 +228,16 @@ index 0f4d54c65..fc50cc910 100644
      /// One-line controls (non-stacked buttons, check boxes, fields) `row` points high; 0 keeps the control's height.
      pub const fn row(mut self, row: u8) -> Self {
          self.row = row;
+diff --git a/crates/ui-widgets/src/display/divider.rs b/crates/ui-widgets/src/display/divider.rs
+index 35dfddf52..035200225 100644
+--- a/crates/ui-widgets/src/display/divider.rs
++++ b/crates/ui-widgets/src/display/divider.rs
+@@ -119,6 +119,8 @@ impl Component for Divider {
+         let rect = cx.rect;
+         let (from, to) = match self.axis {
+             Axis::Horizontal => (rect.left_center(), rect.right_center()),
++            // A tall separator (a ribbon's, between tool groups) stops short of the top and bottom edges.
++            Axis::Vertical if rect.height() >= 48.0 => (rect.center_top() + Vec2::new(0.0, 6.0), rect.center_bottom() - Vec2::new(0.0, 6.0)),
+             Axis::Vertical => (rect.center_top(), rect.center_bottom()),
+         };
+         ui.draw().rule(RuleKind::Divider, from, to);
