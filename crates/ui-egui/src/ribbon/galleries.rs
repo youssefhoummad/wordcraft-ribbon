@@ -163,7 +163,7 @@ fn style_rows(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) -> Option<S
                 "heading3" | "heading4" => 14.0,
                 _ => 13.0,
             };
-            ui.fonts(|f| f.layout_no_wrap(name.clone(), font(size, true), egui::Color32::WHITE).size().x)
+            ui.ctx().fonts_mut(|f| f.layout_no_wrap(name.clone(), font(size, true), egui::Color32::WHITE).size().x)
         })
         .fold(0.0_f32, f32::max);
     let width = (widest + 28.0).clamp(120.0, 260.0);
