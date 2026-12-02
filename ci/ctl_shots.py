@@ -53,6 +53,13 @@ call("ui.tab", {"tab": "Picture Format"})
 shot("picture-format")
 call("ui.tab", {"tab": "Citations"})
 shot("citations")
+# The File page (backstage), then back.
+call("ui.backstage", {"value": True})
+time.sleep(2)
+shot("backstage")
+call("ui.backstage", {"value": False})
+time.sleep(1)
+call("ui.tab", {"tab": "Home"})
 # Home again with the Styles drop-down: report the ui state for the log.
 call("ui.tab", {"tab": "Home"})
 shot("home-after")
