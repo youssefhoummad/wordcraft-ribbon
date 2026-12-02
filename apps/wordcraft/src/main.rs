@@ -660,6 +660,18 @@ fn main() -> eframe::Result {
     };
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     let x11 = false;
+    // Windows: the app draws the title bar (quick access, name, search beside the caption buttons) instead of a
+    // second row under the OS bar. `CRAFT_TITLEBAR=system` still brings the OS bar back.
+    #[cfg(windows)]
+    let frame_decision = {
+        let decision = craft::window::policy::decide_for(
+            craft::window::Prefix::default(),
+            if x11 { Backend::X11 } else { Backend::from_env() },
+            craft::window::policy::TitleBarPref::Integrated,
+        );
+        options.viewport = craft::window::policy::apply(options.viewport, &decision.frame);
+        decision
+    };
     // What the OS asks of a running app arrives here; its wake repaints once the window exists.
     let repaint: Arc<OnceLock<egui::Context>> = Arc::new(OnceLock::new());
     let (intake, sender) = FileIntake::new(Wake::new({
@@ -729,6 +741,8 @@ fn main() -> eframe::Result {
                 .system(SystemReader::start(wake))
                 .clipboard(Clipboard::new(SystemClipboard::new().decoder(decode_png)))
                 .placement(placement);
+            #[cfg(windows)]
+            let spec = spec.frame(frame_decision.clone());
             // PLAN: assumed `wordcraft_ui_egui::ui_fonts` re-exports sh.A10's `app::fonts::ui_fonts` (`mod app` is private; app-hub/shell-w11).
             embed::install(&ctx, spec, &wordcraft_ui_egui::ui_fonts(lang)).map_err(|e| format!("the runtime could not be installed: {e}"))?;
             // The system region picks the new document's paper, the units and the decimal
