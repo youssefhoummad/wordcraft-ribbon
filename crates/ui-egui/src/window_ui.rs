@@ -256,7 +256,6 @@ impl WordApp {
             read_aloud_skip_citations: _,
             keytips_enabled: _,
             dark_page: _,
-            ruler: _,
             check_spelling: _,
             caret_animation: _,
             keyboard: _,

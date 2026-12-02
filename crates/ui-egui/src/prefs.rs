@@ -110,8 +110,6 @@ pub struct Prefs {
     /// View › Switch Modes: show pages dark (white text on black), kept between runs. Only the
     /// pages: the interface follows [`Prefs::theme`] (#312).
     pub dark_page: bool,
-    /// View › Show › Ruler, kept between runs.
-    pub ruler: bool,
     /// File › Options › Proofing › Check spelling as you type, kept between runs (#1792).
     pub check_spelling: bool,
     /// File › Options › Advanced › Animation: the caret glides to its new place and its blink
@@ -209,7 +207,6 @@ impl Default for Prefs {
             read_aloud_skip_citations: true,
             keytips_enabled: true,
             dark_page: false,
-            ruler: true,
             check_spelling: true,
             caret_animation: true,
             keyboard: Shortcuts::default(),

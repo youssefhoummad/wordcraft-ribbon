@@ -72,7 +72,12 @@ pub fn specs() -> Vec<CommandSpec> {
         })
         .params(r#"{"value"?: bool}"#)
         .pure(),
-        CommandSpec::new("view.ruler", "Ruler", "View › Show", |s, v| toggle(s, v, |x| &mut x.ruler)).pure(),
+        CommandSpec::new("view.ruler", "Ruler", "View › Show", |s, v| {
+            let r = toggle(s, v, |x| &mut x.ruler);
+            s.prefs.show_ruler = s.view.ruler;
+            r
+        })
+        .pure(),
         // The drawing grid over the page (screen only; never printed or exported).
         CommandSpec::new("view.gridlines", "Gridlines", "View › Show", |s, v| toggle(s, v, |x| &mut x.gridlines))
             .params(r#"{"value"?: bool}"#)

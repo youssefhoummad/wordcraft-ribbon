@@ -169,6 +169,7 @@ impl ViewState {
     pub(crate) fn follow_prefs(&mut self, prefs: &crate::prefs::Prefs) {
         self.read_page_color = prefs.read_page_color;
         self.proofing = prefs.check_spelling;
+        self.ruler = prefs.show_ruler;
     }
 }
 
