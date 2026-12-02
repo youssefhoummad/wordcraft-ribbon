@@ -296,6 +296,142 @@ fn trailing(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
             let _ = app.run("ui.discord", json!({}));
         }
     }
+    super::union(rects)
+}
+
+/// How many steps the undo list shows before it scrolls.
+const UNDO_ROWS_SHOWN: u16 = 8;
+
+/// The small arrow beside Undo: a list of steps to undo several at once, with a footer that names how many a pick
+/// undoes, or Cancel while none is marked (#1903). Returns the arrow's rect.
+fn undo_arrow(app: &mut WordApp, ui: &mut Ui, enabled: bool) -> egui::Rect {
+    // The small filled triangle of the old toolbar.
+    let out = IconButton::new(IconSpec::glyph(&crate::ribbon::common::MENU_ARROW)).label(tl!("Undo History").to_string()).enabled(enabled).show(ui);
+    let mut open = app.chrome.undo;
+    if out.response.clicked() {
+        open = !open;
+    }
+    let was_open = app.chrome.undo;
+    // Through the exit fade the list draws what it had when it closed.
+    let closing = if open { None } else { app.chrome.undo_closing.take() };
+    let mut mark = closing.as_ref().map_or(app.chrome.undo_mark, |(_, m)| *m);
+    let mut picked = None;
+    let mut drawn = None;
+    Popover::new(tl!("Undo History").to_string(), Bind::bound(&mut open)).opened_by(&out.response).show(ui, |ui, cx| {
+        // Built inside the body, which runs only while the popover shows or fades.
+        let labels = closing.as_ref().map_or_else(|| undo_list_rows(app), |(l, _)| l.clone());
+        let rows = UndoRows::new(&labels);
+        // A collection owns its scroll: the popover's body scrolls, so the list caps its rows and scrolls the rest.
+        let events = UndoList::new(tl!("Undo History").to_string())
+            .max_rows(UNDO_ROWS_SHOWN)
+            .selection(Bind::bound(&mut mark))
+            .show_items(ui, &rows, &mut |key, _| rows.row(*key))
+            .events;
+        drawn = Some(labels.clone());
+        if let Some(count) = undo_count(&events) {
+            picked = Some(count);
+            cx.request_close();
+        }
+        Divider::horizontal().show(ui);
+        let env = Env::of(ui);
+        let words = env.words::<UndoWords>();
+        match footer_text(&words, env.format(), &mark) {
+            Some(text) => {
+                Text::new(text).show(ui);
+            }
+            None => {
+                if Button::new(words.cancel.clone()).show(ui).clicked() {
+                    cx.request_close();
+                }
+            }
+        }
+    });
+    app.chrome.undo = open;
+    app.chrome.undo_mark = if open { mark } else { UndoMark::default() };
+    app.chrome.undo_closing = match (open, was_open) {
+        (true, _) => None,
+        (false, true) => drawn.map(|l| (l, mark)),
+        (false, false) => closing,
+    };
+    if let Some(count) = picked {
+        let _ = app.run("edit.undoTo", json!({"count": count}));
+        // Picking a row closes the Undo History popover on its foreground layer; return keyboard
+        // focus to the document both now and after the pass's overlay-close focus hook (#3040).
+        app.canvas.focus_page(ui.ctx());
+        app.canvas.focus_page_after_pass();
+        ui.ctx().request_repaint();
+    }
+    out.response.rect
+}
+
+/// The menu button (…): common commands to show or hide, More Commands…, and Hide. Returns the button's rect.
+fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
+    let out =
+        IconButton::new(IconId::new("wordcraft.more")).label(tl!("Customize Quick Access Toolbar").to_string()).glyphs(GlyphRole::Tool).show(ui);
+    // No `open` binding: with one the framework leaves the opening to the app, without it the opener opens the menu.
+    Menu::new(tl!("Customize Quick Access Toolbar").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| {
+        MenuItem::heading(tl!("Customize Quick Access Toolbar").to_string()).show(ui);
+        for &id in &QAT_MENU {
+            let Some(spec) = app.session.registry.get(id) else { continue };
+            let on = app.session.ribbon.qat().contains(&id);
+            let key = if on { "qatRemove" } else { "qatAdd" };
+            MenuItem::command(CommandRef::with_params("tools.customizeRibbon", json!({ key: id })))
+                .label(tl!(spec.label).to_string())
+                .check(on)
+                .show(ui);
+        }
+        Divider::horizontal().show(ui);
+        MenuItem::command(CommandRef::with_params("ui.dialog", json!({"name": "customizeQuickAccess"})))
+            .label(tl!("More Commands…").to_string())
+            .show(ui);
+        // Last, as in Word (#1945); the ribbon's right-click menu brings the toolbar back.
+        Divider::horizontal().show(ui);
+        MenuItem::command(CommandRef::with_params("ui.quickAccessToolbar", json!({"value": false})))
+            .label(tl!("Hide Quick Access Toolbar").to_string())
+            .show(ui);
+    });
+    out.response.rect
+}
+
+/// Solid accent pill look for the full title bar Discord button (#656, #7311).
+fn discord_pill_look(tokens: &Tokens) -> VariantLook {
+    VariantLook::of(Emphasis::Solid, Tone::Accent, tokens).radius(RadiusStep::Pill)
+}
+
+/// Solid accent look for the compact icon-only Discord button when the title bar narrows (#5886, #7311).
+fn discord_icon_look(tokens: &Tokens) -> VariantLook {
+    VariantLook::of(Emphasis::Solid, Tone::Accent, tokens)
+}
+
+const DISCORD_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("wordcraft.discord-pill", discord_pill_look);
+const DISCORD_ICON: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("wordcraft.discord-icon", discord_icon_look);
+
+/// Search, the community button and the account, at the end of the bar; returns the rect they took. In a narrow
+/// window they give way by `step` (#5886, as the old bar's fit): at 1 the Discord button drops its label, at 2 the
+/// search shows its magnifier alone as well.
+fn trailing(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
+    let mut rects = vec![super::search::show(app, ui, step >= 2)];
+    if app.ui.show_discord {
+        let tip = TooltipSpec::new(tl!("Join the ArtCraft community on Discord").to_string());
+        let clicked = if step >= 1 {
+            let out = IconButton::new(IconId::new("discordPill"))
+                .label(tl!("Discord").to_string())
+                .variant(Variant::Custom(DISCORD_ICON))
+                .glyphs(GlyphRole::Tool)
+                .tooltip(tip)
+                .show(ui);
+            rects.push(out.response.rect);
+            out.response.clicked()
+        } else {
+            let out =
+                Button::new(tl!("Discord").to_string()).icon(IconId::new("discordPill")).variant(Variant::Custom(DISCORD_PILL)).tooltip(tip).show(ui);
+            rects.push(out.response.rect);
+            out.clicked()
+        };
+        if clicked {
+            let _ = app.run("ui.discord", json!({}));
+        }
+    }
     let initials: String = app.session.user_initials().chars().take(2).collect();
     let out = Avatar::new(app.session.author.clone())
         .initials(initials)

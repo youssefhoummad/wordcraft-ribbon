@@ -222,7 +222,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         menu_button(
             ui,
-            Button::new(crate::tl!("Page\nNumber"))
+            Button::new(crate::tl!("Page\nNumber").to_string().replace('\n', " "))
                 .icon(crate::icons::spec("pageNumber"))
                 .tooltip(crate::tl!("Page Number"))
                 .arrangement(Arrangement::Inline),
@@ -245,7 +245,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("Text", crate::tl!("Text"), crate::icons::spec("textBox")), |ui| {
         Button::command(CommandRef::with_params("insert.textBox", json!({})))
-            .label(crate::tl!("Text\nBox"))
+            .label(crate::tl!("Text\nBox").to_string().replace('\n', " "))
             .icon(crate::icons::spec("textBox"))
             .arrangement(Arrangement::Inline)
             .show(ui);

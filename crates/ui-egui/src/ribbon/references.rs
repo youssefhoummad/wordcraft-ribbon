@@ -28,7 +28,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Table of Contents", crate::tl!("Table of Contents"), IconId::new("toc").into()), |ui| {
         menu_button(
             ui,
-            Button::new(crate::tl!("Table of\nContents"))
+            Button::new(crate::tl!("Table of\nContents").to_string().replace('\n', " "))
                 .icon(IconId::new("toc"))
                 .tooltip(crate::tl!("Table of Contents"))
                 .arrangement(Arrangement::Inline),
@@ -62,7 +62,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("Footnotes", crate::tl!("Footnotes"), crate::icons::spec("footnote")).launcher("references.noteOptions").inline(), |ui| {
         Button::command(CommandRef::with_params("references.footnote", json!({})))
-            .label(crate::tl!("Insert\nFootnote"))
+            .label(crate::tl!("Insert\nFootnote").to_string().replace('\n', " "))
             .icon(crate::icons::spec("footnote"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -87,7 +87,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         // The document's sources to cite, then a new one (Create Source, #402).
         menu_button(
             ui,
-            Button::new(crate::tl!("Insert\nCitation"))
+            Button::new(crate::tl!("Insert\nCitation").to_string().replace('\n', " "))
                 .icon(crate::icons::spec("citation"))
                 .tooltip(crate::tl!("Insert Citation"))
                 .arrangement(Arrangement::Inline),
@@ -135,7 +135,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("Captions", crate::tl!("Captions"), IconId::new("caption").into()), |ui| {
         Button::command(CommandRef::with_params("references.caption", json!({})))
-            .label(crate::tl!("Insert\nCaption"))
+            .label(crate::tl!("Insert\nCaption").to_string().replace('\n', " "))
             .icon(IconId::new("caption"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -155,7 +155,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("Index", crate::tl!("Index"), crate::icons::spec("index")), |ui| {
         Button::command(CommandRef::with_params("references.markEntry", json!({})))
-            .label(crate::tl!("Mark\nEntry"))
+            .label(crate::tl!("Mark\nEntry").to_string().replace('\n', " "))
             .icon(crate::icons::spec("markEntry"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -167,7 +167,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("Table of Authorities", crate::tl!("Table of Authorities"), crate::icons::spec("tableOfAuthorities")), |ui| {
         Button::command(CommandRef::with_params("references.markCitation", json!({})))
-            .label(crate::tl!("Mark\nCitation"))
+            .label(crate::tl!("Mark\nCitation").to_string().replace('\n', " "))
             .icon(crate::icons::spec("markCitation"))
             .arrangement(Arrangement::Inline)
             .show(ui);

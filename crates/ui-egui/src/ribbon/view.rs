@@ -19,17 +19,17 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("view.views", tl!("Views").to_string(), IconId::new("printLayout").into()), |ui| {
         labelled(ui, |ui| {
             Button::command(CommandRef::new("view.readMode"))
-                .label(tl!("Read\nMode").to_string())
+                .label(tl!("Read\nMode").to_string().replace('\n', " ").to_string())
                 .icon(IconId::new("readMode"))
                 .arrangement(Arrangement::Inline)
                 .show(ui);
             Button::command(CommandRef::new("view.printLayout"))
-                .label(tl!("Print\nLayout").to_string())
+                .label(tl!("Print\nLayout").to_string().replace('\n', " ").to_string())
                 .icon(IconId::new("printLayout"))
                 .arrangement(Arrangement::Inline)
                 .show(ui);
             Button::command(CommandRef::new("view.webLayout"))
-                .label(tl!("Web\nLayout").to_string())
+                .label(tl!("Web\nLayout").to_string().replace('\n', " ").to_string())
                 .icon(IconId::new("webLayout"))
                 .arrangement(Arrangement::Inline)
                 .show(ui);
@@ -52,7 +52,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("view.immersive"))
-            .label(tl!("Immersive\nReader").to_string())
+            .label(tl!("Immersive\nReader").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("immersive"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -64,7 +64,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("view.sideToSide"))
-            .label(tl!("Side\nto Side").to_string())
+            .label(tl!("Side\nto Side").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("sideToSide"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -118,11 +118,11 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("view.darkMode", tl!("Dark Mode").to_string(), IconId::new("darkMode").into()), |ui| {
         Button::command(CommandRef::new("view.darkMode"))
-            .label(tl!("Switch\nModes").to_string())
+            .label(tl!("Switch\nModes").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("darkMode"))
             .arrangement(Arrangement::Inline)
             .show(ui);
-        let face = Button::new(tl!("Interface\nTheme").to_string()).icon(IconId::new("interfaceTheme")).arrangement(Arrangement::Inline);
+        let face = Button::new(tl!("Interface\nTheme").to_string().replace('\n', " ").to_string()).icon(IconId::new("interfaceTheme")).arrangement(Arrangement::Inline);
         menu_button(ui, face, tl!("Interface Theme").to_string(), None, |ui, _| {
             for a in crate::theme::Appearance::ALL {
                 MenuItem::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
@@ -134,12 +134,12 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), IconId::new("wordcraft.more").into()).inline(), |ui| {
         Button::command(CommandRef::new("view.newWindow"))
-            .label(tl!("New\nWindow").to_string())
+            .label(tl!("New\nWindow").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("newWindow"))
             .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("view.arrangeAll"))
-            .label(tl!("Arrange\nAll").to_string())
+            .label(tl!("Arrange\nAll").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("arrangeAll"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -177,12 +177,12 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             CommandRef::new("view.switchWindows"),
             SplitMenu::Body(Box::new(|ui, _| crate::documents::switch_windows_menu(ui, app))),
         )
-        .label(tl!("Switch\nWindows").to_string())
+        .label(tl!("Switch\nWindows").to_string().replace('\n', " ").to_string())
         .icon(IconId::new("switchWindows"))
         .arrangement(Arrangement::Inline)
         .show(ui);
         ToggleButton::command(CommandRef::new("view.fullScreen"))
-            .label(tl!("Full\nScreen").to_string())
+            .label(tl!("Full\nScreen").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("fullScreen"))
             .arrangement(Arrangement::Inline)
             .selected(v.full_screen)
@@ -254,7 +254,7 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("outlining.close", tl!("Close").to_string(), IconId::new("closeOutline").into()), |ui| {
         Button::command(CommandRef::new("outline.close"))
-            .label(tl!("Close\nOutline View").to_string())
+            .label(tl!("Close\nOutline View").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("closeOutline"))
             .arrangement(Arrangement::Inline)
             .show(ui);

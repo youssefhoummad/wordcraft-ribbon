@@ -45,7 +45,7 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         }
         menu_button(
             ui,
-            Button::new(crate::tl!("Add\nPen")).icon(IconId::new("addPen")).tooltip(crate::tl!("Add Pen")).arrangement(Arrangement::Inline),
+            Button::new(crate::tl!("Add\nPen").to_string().replace('\n', " ")).icon(IconId::new("addPen")).tooltip(crate::tl!("Add Pen")).arrangement(Arrangement::Inline),
             crate::tl!("Add Pen"),
             Some("draw.addPen"),
             |ui, _| {
@@ -104,20 +104,20 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Convert", crate::tl!("Convert"), IconId::new("inkToShape").into()).inline(), |ui| {
         let on = app.session.view.draw.ink_to_shape;
         ToggleButton::command(CommandRef::with_params("draw.inkToShape", json!({})))
-            .label(crate::tl!("Ink to\nShape"))
+            .label(crate::tl!("Ink to\nShape").to_string().replace('\n', " "))
             .icon(IconId::new("inkToShape"))
             .arrangement(Arrangement::Inline)
             .selected(on)
             .show(ui);
         Button::command(CommandRef::with_params("draw.inkToMath", json!({})))
-            .label(crate::tl!("Ink to\nMath"))
+            .label(crate::tl!("Ink to\nMath").to_string().replace('\n', " "))
             .icon(crate::icons::spec("inkToMath"))
             .arrangement(Arrangement::Inline)
             .show(ui);
     });
     row.group(RibbonGroup::new("Insert", crate::tl!("Insert"), IconId::new("canvas").into()).inline(), |ui| {
         Button::command(CommandRef::with_params("insert.canvas", json!({})))
-            .label(crate::tl!("Drawing\nCanvas"))
+            .label(crate::tl!("Drawing\nCanvas").to_string().replace('\n', " "))
             .icon(IconId::new("canvas"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -125,7 +125,7 @@ pub(super) fn draw(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Replay", crate::tl!("Replay"), IconId::new("replay").into()).inline(), |ui| {
         let on = app.session.view.draw.replay;
         ToggleButton::command(CommandRef::with_params("draw.replay", json!({})))
-            .label(crate::tl!("Ink\nReplay"))
+            .label(crate::tl!("Ink\nReplay").to_string().replace('\n', " "))
             .icon(IconId::new("replay"))
             .arrangement(Arrangement::Inline)
             .selected(on)

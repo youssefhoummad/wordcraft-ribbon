@@ -100,7 +100,7 @@ pub(super) fn shape_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     if wordcraft_engine::cmd::canvas::selected_canvas(&app.session).is_some() {
         row.group(RibbonGroup::new("shape.canvas", tl!("Drawing Canvas"), IconId::new("canvas").into()).inline(), |ui| {
             let face =
-                Button::new(tl!("Drawing\nCanvas")).icon(IconId::new("canvas")).tooltip(tl!("Drawing Canvas")).arrangement(Arrangement::Inline);
+                Button::new(tl!("Drawing\nCanvas").to_string().replace('\n', " ")).icon(IconId::new("canvas")).tooltip(tl!("Drawing Canvas")).arrangement(Arrangement::Inline);
             menu_button(ui, face, tl!("Drawing Canvas"), None, |ui, _| {
                 MenuItem::command(CommandRef::new("canvas.fit")).label(tl!("Fit")).show(ui);
                 MenuItem::command(CommandRef::new("canvas.expand")).label(tl!("Expand")).show(ui);
@@ -201,7 +201,7 @@ fn shape_text_group(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 pub(super) fn alt_text_group(row: &mut RibbonRow<'_>) {
     row.group(RibbonGroup::new("accessibility", tl!("Accessibility"), IconId::new("altText").into()).inline(), |ui| {
         Button::command(CommandRef::with_params("view.altTextPane", json!({"value": true})))
-            .label(tl!("Alt\nText"))
+            .label(tl!("Alt\nText").to_string().replace('\n', " "))
             .icon(IconId::new("altText"))
             .arrangement(Arrangement::Inline)
             .show(ui);

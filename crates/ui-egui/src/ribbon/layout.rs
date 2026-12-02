@@ -139,7 +139,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 });
             });
             Button::command(CommandRef::new("layout.fitOnePage"))
-                .label(tl!("Fit\nOne Page"))
+                .label(tl!("Fit\nOne Page").to_string().replace('\n', " "))
                 .icon(IconId::new("fitOnePage"))
                 .arrangement(Arrangement::Inline)
                 .show(ui);

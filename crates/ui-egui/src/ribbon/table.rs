@@ -109,7 +109,7 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         }
         Button::command(CommandRef::new("table.borderPainter"))
-            .label(tl!("Border\nPainter").to_string())
+            .label(tl!("Border\nPainter").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("borderPainter"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -199,7 +199,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("draw", tl!("Draw").to_string(), IconId::new("drawTable").into()).inline(), |ui| {
         ToggleButton::command(CommandRef::new("table.draw"))
-            .label(tl!("Draw\nTable").to_string())
+            .label(tl!("Draw\nTable").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("drawTable"))
             .arrangement(Arrangement::Inline)
             .selected(app.canvas.table_tool == Some(TableTool::Draw))
@@ -221,7 +221,7 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::command(CommandRef::new(id)).label(tl!(label).to_string()).icon(IconId::new("deleteTable")).arrangement(Arrangement::Inline).show(ui);
         }
         Button::command(CommandRef::new("table.insertRowAbove"))
-            .label(tl!("Insert\nAbove").to_string())
+            .label(tl!("Insert\nAbove").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("insertAbove"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -278,12 +278,12 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
         Button::command(CommandRef::new("table.textDirection"))
-            .label(tl!("Text\nDirection").to_string())
+            .label(tl!("Text\nDirection").to_string().replace('\n', " ").to_string())
             .icon(crate::icons::spec("textDirection"))
             .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("table.cellMargins"))
-            .label(tl!("Cell\nMargins").to_string())
+            .label(tl!("Cell\nMargins").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("cellMargins"))
             .arrangement(Arrangement::Inline)
             .show(ui);

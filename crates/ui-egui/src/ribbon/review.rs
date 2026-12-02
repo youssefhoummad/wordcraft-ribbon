@@ -14,7 +14,7 @@ use super::{WordApp, json};
 pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("review.proofing", tl!("Proofing").to_string(), crate::icons::spec("spelling")), |ui| {
         Button::command(CommandRef::new("review.spelling"))
-            .label(tl!("Spelling &\nGrammar").to_string())
+            .label(tl!("Spelling &\nGrammar").to_string().replace('\n', " ").to_string())
             .icon(crate::icons::spec("spelling"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -28,14 +28,14 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("review.speech", tl!("Speech").to_string(), crate::icons::spec("readAloud")).inline(), |ui| {
         Button::command(CommandRef::new("review.readAloud"))
-            .label(tl!("Read\nAloud").to_string())
+            .label(tl!("Read\nAloud").to_string().replace('\n', " ").to_string())
             .icon(crate::icons::spec("readAloud"))
             .arrangement(Arrangement::Inline)
             .show(ui);
     });
     row.group(RibbonGroup::new("review.accessibility", tl!("Accessibility").to_string(), IconId::new("accessibility").into()).inline(), |ui| {
         Button::command(CommandRef::new("file.accessibility"))
-            .label(tl!("Check\nAccessibility").to_string())
+            .label(tl!("Check\nAccessibility").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("accessibility"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -51,7 +51,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("review.comments", tl!("Comments").to_string(), IconId::new("newComment").into()), |ui| {
         Button::command(CommandRef::new("review.newComment"))
-            .label(tl!("New\nComment").to_string())
+            .label(tl!("New\nComment").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("newComment"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -85,7 +85,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
         let shown = app.session.view.comments_pane;
         Button::command(CommandRef::with_params("view.commentsPane", json!({"value": !shown})))
-            .label(tl!("Show\nComments").to_string())
+            .label(tl!("Show\nComments").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("showComments"))
             .arrangement(Arrangement::Inline)
             .show(ui);
@@ -94,7 +94,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         RibbonGroup::new("review.tracking", tl!("Tracking").to_string(), IconId::new("trackChanges").into()).launcher("review.trackingOptions"),
         |ui| {
             ToggleButton::command(CommandRef::new("review.trackChanges"))
-                .label(tl!("Track\nChanges").to_string())
+                .label(tl!("Track\nChanges").to_string().replace('\n', " ").to_string())
                 .icon(IconId::new("trackChanges"))
                 .arrangement(Arrangement::Inline)
                 .selected(app.session.doc.settings.track_changes)
@@ -176,19 +176,19 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), IconId::new("restrict").into()).inline(), |ui| {
         Button::command(CommandRef::new("review.blockAuthors"))
-            .label(tl!("Block\nAuthors").to_string())
+            .label(tl!("Block\nAuthors").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("blockAuthors"))
             .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("review.restrict"))
-            .label(tl!("Restrict\nEditing").to_string())
+            .label(tl!("Restrict\nEditing").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("restrict"))
             .arrangement(Arrangement::Inline)
             .show(ui);
     });
     row.group(RibbonGroup::new("review.ink", tl!("Ink").to_string(), IconId::new("hideInk").into()).inline(), |ui| {
         ToggleButton::command(CommandRef::new("review.hideInk"))
-            .label(tl!("Hide\nInk").to_string())
+            .label(tl!("Hide\nInk").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("hideInk"))
             .arrangement(Arrangement::Inline)
             .selected(app.session.view.hide_ink)
@@ -235,12 +235,12 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("ui.checkForUpdates"))
-            .label(tl!("Check for\nUpdates…").to_string())
+            .label(tl!("Check for\nUpdates…").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("update"))
             .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("ui.discord"))
-            .label(tl!("Community\nDiscord").to_string())
+            .label(tl!("Community\nDiscord").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("discord"))
             .arrangement(Arrangement::Inline)
             .show(ui);

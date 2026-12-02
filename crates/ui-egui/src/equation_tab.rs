@@ -214,7 +214,7 @@ pub fn insert_button(ui: &mut Ui, app: &mut WordApp) {
     SplitButton::<bool>::command("insert.equation", SplitMenu::Body(Box::new(|ui, cx| builtin_menu(ui, cx, app))))
         .label(tl!("Equation").to_string())
         .icon(crate::icons::spec("equation"))
-        .arrangement(Arrangement::Stacked)
+        .arrangement(Arrangement::Inline)
         .show(ui);
 }
 

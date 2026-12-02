@@ -25,7 +25,14 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
     });
     row.group(RibbonGroup::new("Document Formatting", crate::tl!("Document Formatting"), IconId::new("colors").into()).inline(), |ui| {
-        super::galleries::style_sets(ui, app);
+        // The style-set previews stand in a drop-down: their tiles made the tab as tall as a gallery.
+        menu_button(
+            ui,
+            Button::new(crate::tl!("Style Sets")).icon(IconId::new("colors")).tooltip(crate::tl!("Style Sets")).arrangement(Arrangement::Inline),
+            crate::tl!("Style Sets"),
+            None,
+            |ui, _| super::galleries::style_sets(ui, app),
+        );
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
@@ -108,7 +115,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         menu_button(
             ui,
-            Button::new(crate::tl!("Page\nColor")).icon(IconId::new("pageColor")).tooltip(crate::tl!("Page Color")).arrangement(Arrangement::Inline),
+            Button::new(crate::tl!("Page\nColor").to_string().replace('\n', " ")).icon(IconId::new("pageColor")).tooltip(crate::tl!("Page Color")).arrangement(Arrangement::Inline),
             crate::tl!("Page Color"),
             Some("design.pageColor"),
             |ui, _| {
@@ -117,7 +124,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             },
         );
         Button::command(CommandRef::with_params("design.pageBorders", json!({})))
-            .label(crate::tl!("Page\nBorders"))
+            .label(crate::tl!("Page\nBorders").to_string().replace('\n', " "))
             .icon(IconId::new("pageBorders"))
             .arrangement(Arrangement::Inline)
             .show(ui);

@@ -60,6 +60,16 @@ shot("backstage")
 call("ui.backstage", {"value": False})
 time.sleep(1)
 call("ui.tab", {"tab": "Home"})
+# A narrow window: the groups that do not fit go into the overflow menu, none vanish.
+for width in (1100, 760):
+    call("ui.resize", {"width": width, "height": 900})
+    time.sleep(2)
+    for tab in ["Home", "Insert", "Design", "View"]:
+        call("ui.tab", {"tab": tab})
+        shot(f"narrow{width}-{tab.lower()}")
+call("ui.resize", {"width": 1600, "height": 900})
+time.sleep(2)
+call("ui.tab", {"tab": "Home"})
 # Home again with the Styles drop-down: report the ui state for the log.
 call("ui.tab", {"tab": "Home"})
 shot("home-after")
