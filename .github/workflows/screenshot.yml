@@ -160,7 +160,7 @@ jobs:
           # Styles drop-down width: the Home tab is showing; open Styles and measure the popup against the screen.
           sleep 2
           import -window root shots/styles-before.png
-          for pos in "692 90" "672 90" "640 90"; do
+          for pos in "641 90" "626 90" "636 90"; do
             xdotool mousemove $pos
             sleep 1
             xdotool click 1
