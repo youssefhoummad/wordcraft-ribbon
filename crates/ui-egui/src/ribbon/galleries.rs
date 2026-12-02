@@ -149,8 +149,26 @@ fn style_rows(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) -> Option<S
     let grey = if dark { egui::Color32::from_gray(170) } else { egui::Color32::from_gray(110) };
     let plain = ui.visuals().text_color();
     let mut picked: Option<String> = None;
+    // The rows are sized to their widest name, not to the room the popup offers: a selectable label fills all the
+    // width it is given, which made the drop-down as wide as the window on some displays.
+    let font = |size: f32, bold: bool| if bold { egui::FontId::new(size, egui::FontFamily::Proportional) } else { egui::FontId::proportional(size) };
+    let widest = entries
+        .iter()
+        .map(|(id, name)| {
+            let key = id.to_ascii_lowercase().replace([' ', '-', '_'], "");
+            let size = match key.as_str() {
+                "heading1" => 19.0,
+                "heading2" => 17.0,
+                "title" => 21.0,
+                "heading3" | "heading4" => 14.0,
+                _ => 13.0,
+            };
+            ui.fonts(|f| f.layout_no_wrap(name.clone(), font(size, true), egui::Color32::WHITE).size().x)
+        })
+        .fold(0.0_f32, f32::max);
+    let width = (widest + 28.0).clamp(120.0, 260.0);
     ui.vertical(|ui| {
-        ui.set_min_width(0.0);
+        ui.set_width(width);
         for (id, name) in entries.iter() {
             let key = id.to_ascii_lowercase().replace([' ', '-', '_'], "");
             let (size, bold, italic, color) = match key.as_str() {

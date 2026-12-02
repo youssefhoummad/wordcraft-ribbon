@@ -157,6 +157,22 @@ jobs:
           ./target/release/wordcraft --sample --control 7981 --control-token abc123def456 > shots/app-ctl.log 2>&1 &
           sleep 25
           python3 ci/ctl_shots.py 7981 abc123def456 "$PWD/shots" > shots/ctl.log 2>&1
+          # Styles drop-down width: the Home tab is showing; open Styles and measure the popup against the screen.
+          sleep 2
+          import -window root shots/styles-before.png
+          xdotool mousemove 360 90
+          sleep 1
+          xdotool click 1
+          sleep 3
+          import -window root shots/styles-open.png
+          convert shots/styles-before.png -crop 1600x795+0+105 +repage /tmp/sa.png
+          convert shots/styles-open.png -crop 1600x795+0+105 +repage /tmp/sb.png
+          convert /tmp/sa.png /tmp/sb.png -compose difference -composite -colorspace Gray -threshold 15% /tmp/sd.png
+          bbox=$(identify -format "%@" /tmp/sd.png)
+          echo "styles popup bbox: $bbox"
+          sw=$(echo "$bbox" | cut -dx -f1)
+          echo "styles popup width: $sw px of 1600 px screen"
+          if [ "$sw" -gt 0 ] && [ "$sw" -lt 450 ]; then echo "STYLES_WIDTH_OK"; else echo "STYLES_WIDTH_FAIL"; fi
           kill %1 2>/dev/null
           SH
           chmod +x ctl.sh
