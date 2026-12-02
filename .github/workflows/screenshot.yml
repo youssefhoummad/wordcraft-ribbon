@@ -95,17 +95,30 @@ jobs:
           xdotool mousemove 1207 61 click 1
           sleep 2
           import -window root shots/$name-design.png
-          # View tab: fine sweep so one click lands on the Ruler check box, then back to Home to see whether the ruler hid.
+          # View tab: open the Show group popover, find it from the screenshot diff and click its first item (Ruler).
           xdotool mousemove 844 61 click 1
           sleep 2
           import -window root shots/$name-view.png
-          for x in 1500 1470 1440 1410 1380 1350 1320 1290 1260 1230 1200 1170 1140 1110 1080 1050 1020 990 960 930 900 870 840 810 780 750 720 690 660 630 600 570 540 510 480 450 420 390; do
-            xdotool mousemove $x 90
-            sleep 1
-            xdotool click 1
-            sleep 2
-            import -window root shots/$name-view-$x.png
-          done
+          xdotool mousemove 1064 90
+          sleep 1
+          xdotool click 1
+          sleep 2
+          import -window root shots/$name-view-show-open.png
+          convert shots/$name-view.png -crop 1429x690+0+105 +repage /tmp/va.png
+          convert shots/$name-view-show-open.png -crop 1429x690+0+105 +repage /tmp/vb.png
+          bbox=$(convert /tmp/va.png /tmp/vb.png -compose difference -composite -colorspace Gray -threshold 15% -trim -format "%@" info:)
+          echo "popover bbox: $bbox"
+          bw=$(echo "$bbox" | cut -dx -f1)
+          rest=$(echo "$bbox" | cut -dx -f2)
+          bh=$(echo "$rest" | cut -d+ -f1)
+          bx=$(echo "$rest" | cut -d+ -f2)
+          by=$(echo "$rest" | cut -d+ -f3)
+          cx=$(python3 -c "print(int((($bx + $bw/2)) * 1.1197))")
+          cy=$(python3 -c "print(int(((105 + $by + 13)) * 1.1197))")
+          echo "clicking ruler item at $cx $cy"
+          xdotool mousemove $cx $cy click 1
+          sleep 2
+          import -window root shots/$name-view-ruler-clicked.png
           xdotool key Escape
           sleep 1
           xdotool mousemove 1363 61 click 1
