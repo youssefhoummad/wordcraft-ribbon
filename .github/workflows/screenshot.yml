@@ -66,6 +66,14 @@ jobs:
             xdotool key Escape
             sleep 1
           done
+          # The "…" extras menu at the left end of the row.
+          xdotool mousemove 25 90
+          sleep 1
+          xdotool click 1
+          sleep 2
+          import -window root shots/$name-home-extras.png
+          xdotool key Escape
+          sleep 1
           # Insert tab and its row.
           xdotool mousemove 1304 61 click 1
           sleep 2
@@ -80,18 +88,18 @@ jobs:
             sleep 1
           done
           # Layout tab.
-          xdotool mousemove 1159 61 click 1
+          xdotool mousemove 1129 61 click 1
           sleep 2
           import -window root shots/$name-layout.png
           # Design tab.
           xdotool mousemove 1207 61 click 1
           sleep 2
           import -window root shots/$name-design.png
-          # View tab: sweep for the Show group, then back to Home to see whether the ruler hid.
-          xdotool mousemove 1067 61 click 1
+          # View tab: fine sweep so one click lands on the Ruler check box, then back to Home to see whether the ruler hid.
+          xdotool mousemove 844 61 click 1
           sleep 2
           import -window root shots/$name-view.png
-          for x in 1500 1340 1180 1020 860 700 540 380; do
+          for x in 1500 1470 1440 1410 1380 1350 1320 1290 1260 1230 1200 1170 1140 1110 1080 1050 1020 990 960 930 900 870 840 810 780 750 720 690 660 630 600 570 540 510 480 450 420 390; do
             xdotool mousemove $x 90
             sleep 1
             xdotool click 1
