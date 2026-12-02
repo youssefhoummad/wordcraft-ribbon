@@ -150,7 +150,7 @@ fn style_rows(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) -> Option<S
     let plain = ui.visuals().text_color();
     let mut picked: Option<String> = None;
     ui.vertical(|ui| {
-        ui.set_min_width(220.0);
+        ui.set_min_width(0.0);
         for (id, name) in entries.iter() {
             let key = id.to_ascii_lowercase().replace([' ', '-', '_'], "");
             let (size, bold, italic, color) = match key.as_str() {

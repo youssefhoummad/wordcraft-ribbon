@@ -121,18 +121,25 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .tooltip(tl!("Editor").to_string())
             .show(ui);
         divider(ui);
+        IconButton::command(crate::icons::spec("clear"), CommandRef::new("format.clear"))
+            .label(tl!("Clear All Formatting").to_string())
+            .tooltip(tl!("Clear All Formatting").to_string())
+            .show(ui);
+        IconButton::command(crate::icons::spec("enclose"), CommandRef::new("format.enclose"))
+            .label(tl!("Enclose Characters").to_string())
+            .tooltip(tl!("Enclose Characters").to_string())
+            .show(ui);
+        divider(ui);
         // The commands the single row has no room for. Nothing here repeats a button of the row.
         let face = Button::new(more_commands_label()).icon(crate::icons::spec("more")).tooltip(more_commands_label());
         menu_button(ui, face, more_commands_label(), None, |ui, cx| {
             let _ = cx;
             Menu::submenu_row(ui, tl!("Change Case").to_string(), |ui, _| classic::change_case_menu(ui));
-            MenuItem::command(CommandRef::new("format.clear")).label(tl!("Clear All Formatting").to_string()).show(ui);
             Menu::submenu_row(ui, tl!("Text Effects and Typography").to_string(), |ui, cx| classic::text_effects_menu(ui, cx, app));
             for (label, id) in [
                 ("Subscript", "format.subscript"),
                 ("Superscript", "format.superscript"),
                 ("Character Border", "format.border"),
-                ("Enclose Characters", "format.enclose"),
                 ("Phonetic Guide", "format.phonetic"),
             ] {
                 MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);

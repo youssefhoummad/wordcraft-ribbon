@@ -221,6 +221,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
 // `Ui` accessor, so an `(app, ui)` call cannot be made from the row. `mod galleries;` is ribbon-w12's file and
 // `widgets/font_box.rs` is ribbon-w11's.
 fn tab_body(row: &mut RibbonRow<'_>, app: &mut WordApp, tab: &str) {
+    // The Home row stays icons only; every other tab shows each button's label beside its icon.
+    craft::ui::buttons::set_keep_labels(tab != "Home");
     match tab {
         "Home" => simple::home(row, app),
         "Insert" => insert(row, app),

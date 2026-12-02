@@ -87,6 +87,19 @@ index a25752e6c..bbb659664 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
+diff --git a/crates/ui-canvas/src/canvas/scrollbars/mod.rs b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
+index b53587ccd..6fc779c1f 100644
+--- a/crates/ui-canvas/src/canvas/scrollbars/mod.rs
++++ b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
+@@ -59,7 +59,7 @@ const TIP: &str = "tip";
+ /// the document window's bars none.
+ fn bar_size(tokens: &UiTokens, document_chrome: bool) -> (f32, f32) {
+     let margin = if document_chrome { 0.0 } else { tokens.space.gap.tight };
+-    (tokens.size.icon.md, margin)
++    (14.0, margin)
+ }
+ 
+ /// The thumb part that `PartsCx::scroll` declares for the bar `bar`.
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
 index dd6e42473..d970072ec 100644
 --- a/crates/ui-contract/src/layout/body.rs
@@ -143,11 +156,47 @@ index dea72c2f8..36b6d3c6e 100644
      }
  
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
+diff --git a/crates/ui-widgets/src/buttons/face.rs b/crates/ui-widgets/src/buttons/face.rs
+index 9913de88c..f850f319b 100644
+--- a/crates/ui-widgets/src/buttons/face.rs
++++ b/crates/ui-widgets/src/buttons/face.rs
+@@ -193,7 +193,11 @@ impl<'a> FaceSpec<'a> {
+     /// icon still shows and the label stays the accessible name and the tooltip. A stacked face keeps its label at
+     /// every level, and a face without an icon keeps it, since nothing else would show.
+     fn drops_label(&self, level: GroupLevel) -> bool {
+-        self.arrangement == Arrangement::Inline && level == GroupLevel::Compact && self.leads() && !self.label.is_empty()
++        self.arrangement == Arrangement::Inline
++            && level == GroupLevel::Compact
++            && self.leads()
++            && !self.label.is_empty()
++            && !crate::buttons::keep_labels()
+     }
+ 
+     /// The spec as the face shows it under `level`, with the label dropped where `drops_label` says.
 diff --git a/crates/ui-widgets/src/buttons/mod.rs b/crates/ui-widgets/src/buttons/mod.rs
-index a8ed6b361..8585db608 100644
+index a8ed6b361..7ca9b30ff 100644
 --- a/crates/ui-widgets/src/buttons/mod.rs
 +++ b/crates/ui-widgets/src/buttons/mod.rs
-@@ -162,12 +162,14 @@ pub struct RibbonLook {
+@@ -17,6 +17,18 @@ use crate::runtime::env::EnvValue;
+ pub use button::{Button, ButtonChord, ButtonOutput, ButtonStyle};
+ pub use command_search::{CommandSearch, CommandSearchStyle};
+ pub use face::Arrangement;
++
++static KEEP_LABELS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++
++/// Whether inline faces in a compact group keep their labels (beside the icon) instead of dropping them.
++pub fn keep_labels() -> bool {
++    KEEP_LABELS.load(std::sync::atomic::Ordering::Relaxed)
++}
++
++/// Sets whether inline faces in a compact group keep their labels; the ribbon sets it per tab.
++pub fn set_keep_labels(keep: bool) {
++    KEEP_LABELS.store(keep, std::sync::atomic::Ordering::Relaxed);
++}
+ pub use icon_button::{IconButton, IconButtonStyle, PopupMark, PressFocus};
+ pub use link::{Link, LinkStyle};
+ pub use split_button::{SplitButton, SplitButtonStyle, SplitMenu, SplitOutput};
+@@ -162,12 +174,14 @@ pub struct RibbonLook {
      pub underline: u8,
      /// Whether the ribbon's body stands on its own lighter fill, ruled at its top and bottom, as the old ribbon's did.
      pub body: bool,
@@ -163,7 +212,7 @@ index a8ed6b361..8585db608 100644
      }
  
      /// The strip's tabs in the normal text colour at rest, and its underline `underline` points high (0 keeps the
-@@ -184,6 +186,12 @@ impl RibbonLook {
+@@ -184,6 +198,12 @@ impl RibbonLook {
          self
      }
  

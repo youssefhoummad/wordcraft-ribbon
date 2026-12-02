@@ -65,7 +65,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Tables", crate::tl!("Tables"), IconId::new("table").into()).inline(), |ui| {
         let closed = menu_button(
             ui,
-            Button::new(crate::tl!("Table")).icon(IconId::new("table")).tooltip(crate::tl!("Add a Table")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Table")).icon(IconId::new("table")).tooltip(crate::tl!("Add a Table")).arrangement(Arrangement::Inline),
             crate::tl!("Add a Table"),
             Some("insert.table"),
             |ui, cx| {
@@ -192,7 +192,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Header & Footer", crate::tl!("Header & Footer"), IconId::new("header").into()), |ui| {
         menu_button(
             ui,
-            Button::new(crate::tl!("Header")).icon(IconId::new("header")).tooltip(crate::tl!("Header")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Header")).icon(IconId::new("header")).tooltip(crate::tl!("Header")).arrangement(Arrangement::Inline),
             crate::tl!("Header"),
             Some("insert.header"),
             |ui, _| {
@@ -207,7 +207,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         menu_button(
             ui,
-            Button::new(crate::tl!("Footer")).icon(IconId::new("footer")).tooltip(crate::tl!("Footer")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Footer")).icon(IconId::new("footer")).tooltip(crate::tl!("Footer")).arrangement(Arrangement::Inline),
             crate::tl!("Footer"),
             Some("insert.footer"),
             |ui, _| {
@@ -225,7 +225,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::new(crate::tl!("Page\nNumber"))
                 .icon(crate::icons::spec("pageNumber"))
                 .tooltip(crate::tl!("Page Number"))
-                .arrangement(Arrangement::Stacked),
+                .arrangement(Arrangement::Inline),
             crate::tl!("Page Number"),
             Some("insert.pageNumber"),
             |ui, _| {
@@ -247,7 +247,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::with_params("insert.textBox", json!({})))
             .label(crate::tl!("Text\nBox"))
             .icon(crate::icons::spec("textBox"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
@@ -301,7 +301,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         crate::equation_tab::insert_button(ui, app);
         menu_button(
             ui,
-            Button::new(crate::tl!("Symbol")).icon(crate::icons::spec("symbol")).tooltip(crate::tl!("Symbol")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Symbol")).icon(crate::icons::spec("symbol")).tooltip(crate::tl!("Symbol")).arrangement(Arrangement::Inline),
             crate::tl!("Symbol"),
             Some("insert.symbol"),
             |ui, cx| {

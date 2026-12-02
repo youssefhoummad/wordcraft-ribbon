@@ -14,7 +14,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Themes", crate::tl!("Themes"), IconId::new("themes").into()).inline(), |ui| {
         menu_button(
             ui,
-            Button::new(crate::tl!("Themes")).icon(IconId::new("themes")).tooltip(crate::tl!("Themes")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Themes")).icon(IconId::new("themes")).tooltip(crate::tl!("Themes")).arrangement(Arrangement::Inline),
             crate::tl!("Themes"),
             Some("design.theme"),
             |ui, _| {
@@ -92,7 +92,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::new(crate::tl!("Watermark"))
                 .icon(crate::icons::spec("watermark"))
                 .tooltip(crate::tl!("Watermark"))
-                .arrangement(Arrangement::Stacked),
+                .arrangement(Arrangement::Inline),
             crate::tl!("Watermark"),
             Some("design.watermark"),
             |ui, _| {
@@ -108,7 +108,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         );
         menu_button(
             ui,
-            Button::new(crate::tl!("Page\nColor")).icon(IconId::new("pageColor")).tooltip(crate::tl!("Page Color")).arrangement(Arrangement::Stacked),
+            Button::new(crate::tl!("Page\nColor")).icon(IconId::new("pageColor")).tooltip(crate::tl!("Page Color")).arrangement(Arrangement::Inline),
             crate::tl!("Page Color"),
             Some("design.pageColor"),
             |ui, _| {
@@ -119,7 +119,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::with_params("design.pageBorders", json!({})))
             .label(crate::tl!("Page\nBorders"))
             .icon(IconId::new("pageBorders"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
 }
