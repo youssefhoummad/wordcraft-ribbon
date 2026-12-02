@@ -128,6 +128,11 @@ jobs:
           xdotool mousemove $cx $cy click 1
           sleep 2
           import -window root shots/$name-view-ruler-clicked.png
+          sleep 1
+          # Reopen the Show popover: did the Ruler check actually flip?
+          xdotool mousemove 1064 90 click 1
+          sleep 2
+          import -window root shots/$name-view-show-recheck.png
           xdotool key Escape
           sleep 1
           xdotool mousemove 1363 61 click 1
