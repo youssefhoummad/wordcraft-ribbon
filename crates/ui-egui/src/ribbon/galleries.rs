@@ -167,6 +167,9 @@ fn style_rows(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) -> Option<S
         })
         .fold(0.0_f32, f32::max);
     let width = (widest + 28.0).clamp(120.0, 260.0);
+    // Bound the whole menu body (rows, separator and Clear All Formatting), not only the rows.
+    ui.set_max_width(width);
+    ui.set_min_width(width);
     ui.vertical(|ui| {
         ui.set_width(width);
         for (id, name) in entries.iter() {
