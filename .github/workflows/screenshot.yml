@@ -122,8 +122,8 @@ jobs:
           lbh=$(echo "$lrest" | cut -d+ -f1)
           lbx=$(echo "$lrest" | cut -d+ -f2)
           lby=$(echo "$lrest" | cut -d+ -f3)
-          cx=$(python3 -c "print(int((($bx + $lbx + $lbw/2)) * 1.1197))")
-          cy=$(python3 -c "print(int(((105 + $by + $lby + $lbh/2)) * 1.1197))")
+          cx=$(python3 -c "print(int((($bx + $lbx + $lbw/2)) * 1.127))")
+          cy=$(python3 -c "print(int(((105 + $by + $lby + $lbh/2)) * 1.127))")
           echo "clicking ruler checkbox at $cx $cy"
           xdotool mousemove $cx $cy click 1
           sleep 2
