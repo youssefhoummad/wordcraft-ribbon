@@ -106,16 +106,25 @@ jobs:
           import -window root shots/$name-view-show-open.png
           convert shots/$name-view.png -crop 1429x690+0+105 +repage /tmp/va.png
           convert shots/$name-view-show-open.png -crop 1429x690+0+105 +repage /tmp/vb.png
-          bbox=$(convert /tmp/va.png /tmp/vb.png -compose difference -composite -colorspace Gray -threshold 15% -trim -format "%@" info:)
+          convert /tmp/va.png /tmp/vb.png -compose difference -composite -colorspace Gray -threshold 15% /tmp/vd.png
+          bbox=$(identify -format "%@" /tmp/vd.png)
           echo "popover bbox: $bbox"
           bw=$(echo "$bbox" | cut -dx -f1)
           rest=$(echo "$bbox" | cut -dx -f2)
           bh=$(echo "$rest" | cut -d+ -f1)
           bx=$(echo "$rest" | cut -d+ -f2)
           by=$(echo "$rest" | cut -d+ -f3)
-          cx=$(python3 -c "print(int((($bx + $bw - 13)) * 1.1197))")
-          cy=$(python3 -c "print(int(((105 + $by + 13)) * 1.1197))")
-          echo "clicking ruler item at $cx $cy"
+          convert shots/$name-view-show-open.png -crop ${bw}x${bh}+${bx}+$((105+by)) +repage -fx '(b-r)>0.25 && b>0.4 ? 1 : 0' -threshold 50% /tmp/vblue.png
+          blue=$(identify -format "%@" /tmp/vblue.png)
+          echo "blue checkbox: $blue"
+          lbw=$(echo "$blue" | cut -dx -f1)
+          lrest=$(echo "$blue" | cut -dx -f2)
+          lbh=$(echo "$lrest" | cut -d+ -f1)
+          lbx=$(echo "$lrest" | cut -d+ -f2)
+          lby=$(echo "$lrest" | cut -d+ -f3)
+          cx=$(python3 -c "print(int((($bx + $lbx + $lbw/2)) * 1.1197))")
+          cy=$(python3 -c "print(int(((105 + $by + $lby + $lbh/2)) * 1.1197))")
+          echo "clicking ruler checkbox at $cx $cy"
           xdotool mousemove $cx $cy click 1
           sleep 2
           import -window root shots/$name-view-ruler-clicked.png
