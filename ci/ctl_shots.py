@@ -27,7 +27,7 @@ def shot(name):
 call("auth", {"token": token})
 call("ui.resize", {"width": 1600, "height": 900})
 time.sleep(2)
-for tab in ["Home", "Insert", "Design", "Layout"]:
+for tab in ["Home", "Insert", "Design", "Layout", "References", "Mailings", "Review", "View", "Draw"]:
     call("ui.tab", {"tab": tab})
     shot(tab.lower())
 # A table: the caret lands in it, which brings Table Design and Table Layout.
