@@ -31,7 +31,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::new(crate::tl!("Table of\nContents"))
                 .icon(IconId::new("toc"))
                 .tooltip(crate::tl!("Table of Contents"))
-                .arrangement(Arrangement::Stacked),
+                .arrangement(Arrangement::Inline),
             crate::tl!("Table of Contents"),
             Some("references.toc"),
             |ui, _| toc_items(ui),
@@ -60,11 +60,11 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Footnotes", crate::tl!("Footnotes"), crate::icons::spec("footnote")).launcher("references.noteOptions"), |ui| {
+    row.group(RibbonGroup::new("Footnotes", crate::tl!("Footnotes"), crate::icons::spec("footnote")).launcher("references.noteOptions").inline(), |ui| {
         Button::command(CommandRef::with_params("references.footnote", json!({})))
             .label(crate::tl!("Insert\nFootnote"))
             .icon(crate::icons::spec("footnote"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (key, label, id) in [
@@ -76,11 +76,11 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("Research", crate::tl!("Research"), IconId::new("researcher").into()), |ui| {
+    row.group(RibbonGroup::new("Research", crate::tl!("Research"), IconId::new("researcher").into()).inline(), |ui| {
         Button::command(CommandRef::with_params("references.researcher", json!({})))
             .label(crate::tl!("Researcher"))
             .icon(IconId::new("researcher"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
     row.group(RibbonGroup::new("Citations & Bibliography", crate::tl!("Citations & Bibliography"), crate::icons::spec("citation")), |ui| {
@@ -90,7 +90,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::new(crate::tl!("Insert\nCitation"))
                 .icon(crate::icons::spec("citation"))
                 .tooltip(crate::tl!("Insert Citation"))
-                .arrangement(Arrangement::Stacked),
+                .arrangement(Arrangement::Inline),
             crate::tl!("Insert Citation"),
             Some("references.citation"),
             |ui, _| {
@@ -137,7 +137,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::with_params("references.caption", json!({})))
             .label(crate::tl!("Insert\nCaption"))
             .icon(IconId::new("caption"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (key, label, tip, id) in [
@@ -157,7 +157,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::with_params("references.markEntry", json!({})))
             .label(crate::tl!("Mark\nEntry"))
             .icon(crate::icons::spec("markEntry"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (key, label, id) in [("index", "Insert Index", "references.index"), ("update", "Update Index", "references.updateIndex")] {
@@ -169,7 +169,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::with_params("references.markCitation", json!({})))
             .label(crate::tl!("Mark\nCitation"))
             .icon(crate::icons::spec("markCitation"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (key, label, id) in [
@@ -188,10 +188,10 @@ pub(super) fn zotero(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
         Button::command(CommandRef::with_params(id, json!({})))
             .label(crate::tl!(label))
             .icon(crate::icons::spec(key))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     };
-    row.group(RibbonGroup::new("Provider", crate::tl!("Provider"), crate::icons::spec("citation")), |ui| {
+    row.group(RibbonGroup::new("Provider", crate::tl!("Provider"), crate::icons::spec("citation")).inline(), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Provider")).icon(crate::icons::spec("citation")).tooltip(crate::tl!("Citation Provider")),
@@ -205,15 +205,15 @@ pub(super) fn zotero(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             },
         );
     });
-    row.group(RibbonGroup::new("Citations", crate::tl!("Citations"), crate::icons::spec("citation")), |ui| {
+    row.group(RibbonGroup::new("Citations", crate::tl!("Citations"), crate::icons::spec("citation")).inline(), |ui| {
         big(ui, "citation", "Add/Edit\nCitation", "ui.zotero.addEditCitation");
         big(ui, "addNote", "Add\nNote", "ui.zotero.addNote");
         big(ui, "pastCitation", "Move Past\nCitation", "caret.pastCitation");
     });
-    row.group(RibbonGroup::new("Bibliography", crate::tl!("Bibliography"), IconId::new("bibliography").into()), |ui| {
+    row.group(RibbonGroup::new("Bibliography", crate::tl!("Bibliography"), IconId::new("bibliography").into()).inline(), |ui| {
         big(ui, "bibliography", "Add/Edit\nBibliography", "ui.zotero.addEditBibliography");
     });
-    row.group(RibbonGroup::new("Document", crate::tl!("Document"), IconId::new("docPrefs").into()), |ui| {
+    row.group(RibbonGroup::new("Document", crate::tl!("Document"), IconId::new("docPrefs").into()).inline(), |ui| {
         big(ui, "update", "Refresh", "ui.zotero.refresh");
         big(ui, "docPrefs", "Document\nPreferences", "ui.zotero.setDocPrefs");
         big(ui, "unlinkCitations", "Unlink\nCitations", "ui.zotero.removeCodes");

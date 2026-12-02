@@ -54,7 +54,7 @@ pub(super) fn wrap_menu(ui: &mut Ui, app: &mut WordApp) {
     let (wrap, side) = wordcraft_engine::cmd::objects::selected(&app.session)
         .and_then(|(_, o)| o.frame().map(|(_, _, f)| (f.wrap, f.wrap_text)))
         .unwrap_or_default();
-    let face = Button::new(tl!("Wrap\nText")).icon(IconId::new("wrapText")).tooltip(tl!("Wrap Text")).arrangement(Arrangement::Stacked);
+    let face = Button::new(tl!("Wrap\nText")).icon(IconId::new("wrapText")).tooltip(tl!("Wrap Text")).arrangement(Arrangement::Inline);
     menu_button(ui, face, tl!("Wrap Text"), Some("arrange.wrapText"), |ui, _| {
         use wordcraft_doc::para::WrapText;
         for (l, w, v) in WRAP_STYLES {

@@ -19,9 +19,9 @@ use crate::undo_marks::apply_edits;
 
 /// Fills the Picture Format tab's Adjust, Picture Styles, Accessibility (Alt Text), Arrange and Size groups.
 pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("picture.adjust", tl!("Adjust"), IconId::new("wordcraft.more").into()), |ui| {
+    row.group(RibbonGroup::new("picture.adjust", tl!("Adjust"), IconId::new("wordcraft.more").into()).inline(), |ui| {
         let stacked = |label: &'static str, tip: &'static str| {
-            Button::new(tl!(label)).icon(IconId::new("picture")).tooltip(tl!(tip)).arrangement(Arrangement::Stacked)
+            Button::new(tl!(label)).icon(IconId::new("picture")).tooltip(tl!(tip)).arrangement(Arrangement::Inline)
         };
         menu_button(ui, stacked("Corrections", "Brightness, contrast and sharpness"), tl!("Corrections"), Some("picture.corrections"), |ui, _| {
             for (l, b, c) in
@@ -45,7 +45,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let icon_color = Button::new(tl!("Icon Color"))
             .icon(IconId::new("icons"))
             .tooltip(tl!("Recolor a one-color picture, such as an icon"))
-            .arrangement(Arrangement::Stacked);
+            .arrangement(Arrangement::Inline);
         menu_button(ui, icon_color, tl!("Icon Color"), Some("picture.iconColor"), |ui, _| {
             let _ = crate::colors::menu(ui, app, Target::cmd("picture.iconColor"));
         });
@@ -75,8 +75,8 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::command(CommandRef::new("picture.reset")).label(tl!("Reset")).icon(IconId::new("picture")).tooltip(tl!("Reset Picture")).show(ui);
         });
     });
-    row.group(RibbonGroup::new("picture.styles", tl!("Picture Styles"), IconId::new("wordcraft.more").into()), |ui| {
-        let styles = Button::new(tl!("Styles")).icon(IconId::new("picture")).tooltip(tl!("Frames and effects")).arrangement(Arrangement::Stacked);
+    row.group(RibbonGroup::new("picture.styles", tl!("Picture Styles"), IconId::new("wordcraft.more").into()).inline(), |ui| {
+        let styles = Button::new(tl!("Styles")).icon(IconId::new("picture")).tooltip(tl!("Frames and effects")).arrangement(Arrangement::Inline);
         menu_button(ui, styles, tl!("Styles"), Some("picture.style"), |ui, _| {
             for (l, s) in [
                 ("Simple Frame", "simpleFrame"),
@@ -88,7 +88,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 MenuItem::command(CommandRef::with_params("picture.style", json!({"style": s}))).label(tl!(l)).show(ui);
             }
         });
-        let border = Button::new(tl!("Border")).icon(IconId::new("picture")).tooltip(tl!("Picture border")).arrangement(Arrangement::Stacked);
+        let border = Button::new(tl!("Border")).icon(IconId::new("picture")).tooltip(tl!("Picture border")).arrangement(Arrangement::Inline);
         menu_button(ui, border, tl!("Border"), Some("picture.border"), |ui, _| {
             for (l, w) in [("Thin", 2), ("Medium", 4), ("Thick", 8)] {
                 MenuItem::command(CommandRef::with_params("picture.border", json!({"width": w}))).label(tl!(l)).show(ui);
@@ -96,8 +96,8 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     alt_text_group(row);
-    row.group(RibbonGroup::new("picture.arrange", tl!("Arrange"), IconId::new("wordcraft.more").into()), |ui| {
-        Button::command(CommandRef::new("arrange.position")).icon(IconId::new("position")).arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("picture.arrange", tl!("Arrange"), IconId::new("wordcraft.more").into()).inline(), |ui| {
+        Button::command(CommandRef::new("arrange.position")).icon(IconId::new("position")).arrangement(Arrangement::Inline).show(ui);
         wrap_menu(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             rotate_menu(ui);
@@ -106,7 +106,7 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         });
     });
     // The launcher opens the Size dialog: scale, Lock aspect ratio, the original size (#2573).
-    row.group(RibbonGroup::new("picture.size", tl!("Size"), IconId::new("wordcraft.more").into()).launcher(CommandRef::new("picture.size")), |ui| {
+    row.group(RibbonGroup::new("picture.size", tl!("Size"), IconId::new("wordcraft.more").into()).launcher(CommandRef::new("picture.size")).inline(), |ui| {
         let (media, w0, h0, crop0, alt0) = match wordcraft_engine::cmd::objects::selected(&app.session) {
             Some((_, wordcraft_doc::para::InlineObject::Image { media, w, h, alt, crop, .. })) => (media, w, h, crop, alt),
             _ => (String::new(), 0.0, 0.0, [0.0; 4], String::new()),
@@ -118,6 +118,27 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 size_field(ui, app, "H:", "height", h0, true, 1.0..=4000.0);
                 rotation_field(ui, app);
             });
+            Row::new().show(ui, |ui, _| {
+                Text::new(tl!("Alt:")).role(TypeRole::Caption).show(ui);
+                let mut alt = alt0.clone();
+                let out = TextField::new(tl!("Alt text"), Bind::bound(&mut alt)).id_salt(media.clone()).show(ui);
+                apply_edits(app, out.events, |app, text: String| {
+                    // The click that took focus may have selected another picture; never commit one picture's
+                    // text onto another.
+                    if app.selected_picture_media().as_deref() == Some(media.as_str()) {
+                        let _ = app.run("picture.altText", json!({"text": text}));
+                    }
+                });
+            });
+        });
+    });
+    // Crop, a group of its own: the Crop button, the four sides and Reset Crop.
+    row.group(RibbonGroup::new("picture.crop", tl!("Crop"), IconId::new("wordcraft.crop").into()).inline(), |ui| {
+        let crop0 = match wordcraft_engine::cmd::objects::selected(&app.session) {
+            Some((_, wordcraft_doc::para::InlineObject::Image { crop, .. })) => crop,
+            _ => [0.0; 4],
+        };
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
                 ToggleButton::command(CommandRef::new("ui.crop"))
                     .label(tl!("Crop"))
@@ -143,18 +164,6 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     .label(tl!("Reset"))
                     .tooltip(tl!("Reset Crop"))
                     .show(ui);
-            });
-            Row::new().show(ui, |ui, _| {
-                Text::new(tl!("Alt:")).role(TypeRole::Caption).show(ui);
-                let mut alt = alt0.clone();
-                let out = TextField::new(tl!("Alt text"), Bind::bound(&mut alt)).id_salt(media.clone()).show(ui);
-                apply_edits(app, out.events, |app, text: String| {
-                    // The click that took focus may have selected another picture; never commit one picture's
-                    // text onto another.
-                    if app.selected_picture_media().as_deref() == Some(media.as_str()) {
-                        let _ = app.run("picture.altText", json!({"text": text}));
-                    }
-                });
             });
         });
     });

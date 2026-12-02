@@ -16,7 +16,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::new("review.spelling"))
             .label(tl!("Spelling &\nGrammar").to_string())
             .icon(crate::icons::spec("spelling"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::new("review.thesaurus")).label(tl!("Thesaurus").to_string()).icon(crate::icons::spec("thesaurus")).show(ui);
@@ -26,34 +26,34 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("review.speech", tl!("Speech").to_string(), crate::icons::spec("readAloud")), |ui| {
+    row.group(RibbonGroup::new("review.speech", tl!("Speech").to_string(), crate::icons::spec("readAloud")).inline(), |ui| {
         Button::command(CommandRef::new("review.readAloud"))
             .label(tl!("Read\nAloud").to_string())
             .icon(crate::icons::spec("readAloud"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("review.accessibility", tl!("Accessibility").to_string(), IconId::new("accessibility").into()), |ui| {
+    row.group(RibbonGroup::new("review.accessibility", tl!("Accessibility").to_string(), IconId::new("accessibility").into()).inline(), |ui| {
         Button::command(CommandRef::new("file.accessibility"))
             .label(tl!("Check\nAccessibility").to_string())
             .icon(IconId::new("accessibility"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("review.language", tl!("Language").to_string(), crate::icons::spec("language")), |ui| {
+    row.group(RibbonGroup::new("review.language", tl!("Language").to_string(), crate::icons::spec("language")).inline(), |ui| {
         Button::command(CommandRef::new("review.translate"))
             .label(tl!("Translate").to_string())
             .icon(crate::icons::spec("translate"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
-        let face = Button::new(tl!("Language").to_string()).icon(crate::icons::spec("language")).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Language").to_string()).icon(crate::icons::spec("language")).arrangement(Arrangement::Inline);
         menu_button(ui, face, tl!("Language").to_string(), None, |ui, _| language_menu(ui, app));
     });
     row.group(RibbonGroup::new("review.comments", tl!("Comments").to_string(), IconId::new("newComment").into()), |ui| {
         Button::command(CommandRef::new("review.newComment"))
             .label(tl!("New\nComment").to_string())
             .icon(IconId::new("newComment"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             SplitButton::<u8>::command(
@@ -87,7 +87,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::with_params("view.commentsPane", json!({"value": !shown})))
             .label(tl!("Show\nComments").to_string())
             .icon(IconId::new("showComments"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
     row.group(
@@ -96,7 +96,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             ToggleButton::command(CommandRef::new("review.trackChanges"))
                 .label(tl!("Track\nChanges").to_string())
                 .icon(IconId::new("trackChanges"))
-                .arrangement(Arrangement::Stacked)
+                .arrangement(Arrangement::Inline)
                 .selected(app.session.doc.settings.track_changes)
                 .show(ui);
             let all = app.session.view.show_markup;
@@ -135,7 +135,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         )
         .label(tl!("Accept").to_string())
         .icon(IconId::new("accept"))
-        .arrangement(Arrangement::Stacked)
+        .arrangement(Arrangement::Inline)
         .show(ui);
         SplitButton::<u8>::command(
             CommandRef::new("review.reject"),
@@ -152,7 +152,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         )
         .label(tl!("Reject").to_string())
         .icon(IconId::new("reject"))
-        .arrangement(Arrangement::Stacked)
+        .arrangement(Arrangement::Inline)
         .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::new("review.previousChange"))
@@ -167,30 +167,30 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("review.compare", tl!("Compare").to_string(), IconId::new("compare").into()), |ui| {
+    row.group(RibbonGroup::new("review.compare", tl!("Compare").to_string(), IconId::new("compare").into()).inline(), |ui| {
         Button::command(CommandRef::new("review.compare"))
             .label(tl!("Compare").to_string())
             .icon(IconId::new("compare"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), IconId::new("restrict").into()), |ui| {
+    row.group(RibbonGroup::new("review.protect", tl!("Protect").to_string(), IconId::new("restrict").into()).inline(), |ui| {
         Button::command(CommandRef::new("review.blockAuthors"))
             .label(tl!("Block\nAuthors").to_string())
             .icon(IconId::new("blockAuthors"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("review.restrict"))
             .label(tl!("Restrict\nEditing").to_string())
             .icon(IconId::new("restrict"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("review.ink", tl!("Ink").to_string(), IconId::new("hideInk").into()), |ui| {
+    row.group(RibbonGroup::new("review.ink", tl!("Ink").to_string(), IconId::new("hideInk").into()).inline(), |ui| {
         ToggleButton::command(CommandRef::new("review.hideInk"))
             .label(tl!("Hide\nInk").to_string())
             .icon(IconId::new("hideInk"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .selected(app.session.view.hide_ink)
             .show(ui);
     });
@@ -232,24 +232,24 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "about"})))
             .label(tl!("Help").to_string())
             .icon(crate::icons::spec("help"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("ui.checkForUpdates"))
             .label(tl!("Check for\nUpdates…").to_string())
             .icon(IconId::new("update"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("ui.discord"))
             .label(tl!("Community\nDiscord").to_string())
             .icon(IconId::new("discord"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
     row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), IconId::new("macros").into()), |ui| {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "commands"})))
             .label(tl!("Commands").to_string())
             .icon(IconId::new("macros"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
 }

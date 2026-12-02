@@ -24,7 +24,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             },
         );
     });
-    row.group(RibbonGroup::new("Document Formatting", crate::tl!("Document Formatting"), IconId::new("colors").into()), |ui| {
+    row.group(RibbonGroup::new("Document Formatting", crate::tl!("Document Formatting"), IconId::new("colors").into()).inline(), |ui| {
         super::galleries::style_sets(ui, app);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(

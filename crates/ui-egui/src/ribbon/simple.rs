@@ -8,11 +8,11 @@ use craft::ui::contract::{Bind, Props as _, Show as _};
 use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
 use serde_json::{Value, json};
+use wordcraft_doc::props::Align;
 
 use super::home as classic;
 use super::{WordApp, common::menu_button};
 use crate::colors::Remember;
-use crate::colors::Target;
 
 /// Thin vertical divider between clusters of icons, as in the reference ribbon.
 fn divider(ui: &mut egui::Ui) {
@@ -56,6 +56,9 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         divider(ui);
         crate::colors::highlight_split(ui, app, tl!("Text Highlight Color"));
         crate::colors::font_color_split(ui, app, tl!("Font Color"), crate::colors::Target::cmd("format.color").remember(crate::colors::Remember::FontColor));
+        // Borders: its own button beside the font colour.
+        let face = Button::new(tl!("Borders").to_string()).icon(crate::icons::spec("borders")).tooltip(tl!("Borders").to_string());
+        menu_button(ui, face, tl!("Borders").to_string(), None, |ui, _| classic::borders_menu(ui));
         divider(ui);
         // Bullets and Numbering as split buttons: the face toggles, the arrow changes the list's look.
         let rp = app.session.doc.para_at(&app.session.sel.focus).map(|_| wordcraft_engine::cmd::para::selection_para(&app.session));
@@ -76,9 +79,34 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         .selected(lists.numbering)
         .tooltip(tl!("Numbering").to_string())
         .show(ui);
-        for (name, label, id) in [("outdent", "Decrease Indent", "para.outdent"), ("indent", "Increase Indent", "para.indent"), ("alignLeft", "Align Left", "para.alignLeft"), ("alignCenter", "Center", "para.alignCenter"), ("alignRight", "Align Right", "para.alignRight"), ("justify", "Justify", "para.justify")] {
+        for (name, label, id) in [("outdent", "Decrease Indent", "para.outdent"), ("indent", "Increase Indent", "para.indent")] {
             IconButton::command(crate::icons::spec(name), CommandRef::new(id)).label(tl!(label).to_string()).tooltip(tl!(label).to_string()).show(ui);
         }
+        // Alignment: one button showing the current alignment, its arrow opens Left, Center, Right and Justify.
+        let para = app.session.doc.para_at(&app.session.sel.focus).map(|_| wordcraft_engine::cmd::para::selection_para(&app.session));
+        let (align, rtl) = para.as_ref().map_or((Align::Left, false), |r| (r.align.visual(r.bidi), r.bidi));
+        let align_icon = match align {
+            Align::Center => "alignCenter",
+            Align::Right => "alignRight",
+            Align::Justify => "justify",
+            _ => "alignLeft",
+        };
+        let face = Button::new(tl!("Align Left").to_string()).icon(crate::icons::spec(align_icon)).tooltip(tl!("Align").to_string());
+        menu_button(ui, face, tl!("Align").to_string(), None, |ui, _| {
+            for (label, id) in [("Align Left", "para.alignLeft"), ("Center", "para.alignCenter"), ("Align Right", "para.alignRight"), ("Justify", "para.justify")] {
+                MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
+            }
+        });
+        // Line and Paragraph Spacing.
+        let face = Button::new(tl!("Line and Paragraph Spacing").to_string()).icon(crate::icons::spec("lineSpacing")).tooltip(tl!("Line and Paragraph Spacing").to_string());
+        menu_button(ui, face, tl!("Line and Paragraph Spacing").to_string(), None, |ui, _| classic::line_spacing_menu(ui));
+        // Text direction: one click switches the paragraph between right-to-left and left-to-right.
+        let (dir_icon, dir_id, dir_tip) = if rtl {
+            ("textLtr", "para.ltr", "Left-to-Right Text Direction")
+        } else {
+            ("textRtl", "para.rtl", "Right-to-Left Text Direction")
+        };
+        IconButton::command(crate::icons::spec(dir_icon), CommandRef::new(dir_id)).label(tl!(dir_tip).to_string()).tooltip(tl!(dir_tip).to_string()).show(ui);
         divider(ui);
         // Styles: a bounded drop-down of the style rows, open until a style is picked.
         let face = Button::new(tl!("Styles").to_string()).icon(crate::icons::spec("styles")).tooltip(tl!("Styles").to_string());
@@ -125,10 +153,6 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .label(tl!("Clear All Formatting").to_string())
             .tooltip(tl!("Clear All Formatting").to_string())
             .show(ui);
-        IconButton::command(crate::icons::spec("enclose"), CommandRef::new("format.enclose"))
-            .label(tl!("Enclose Characters").to_string())
-            .tooltip(tl!("Enclose Characters").to_string())
-            .show(ui);
         divider(ui);
         // The commands the single row has no room for. Nothing here repeats a button of the row.
         let face = Button::new(more_commands_label()).icon(crate::icons::spec("more")).tooltip(more_commands_label());
@@ -140,22 +164,16 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 ("Subscript", "format.subscript"),
                 ("Superscript", "format.superscript"),
                 ("Character Border", "format.border"),
+                ("Enclose Characters", "format.enclose"),
                 ("Phonetic Guide", "format.phonetic"),
             ] {
                 MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
             }
             Divider::horizontal().show(ui);
             Menu::submenu_row(ui, tl!("Multilevel List").to_string(), |ui, _| classic::multilevel_menu(ui));
-            Menu::submenu_row(ui, tl!("Line and Paragraph Spacing").to_string(), |ui, _| classic::line_spacing_menu(ui));
-            Menu::submenu_row(ui, tl!("Shading").to_string(), |ui, _| {
-                let _ = crate::colors::menu(ui, app, Target::cmd("para.shading").remember(Remember::Shading));
-            });
-            Menu::submenu_row(ui, tl!("Borders").to_string(), |ui, _| classic::borders_menu(ui));
             for (label, id) in [
                 ("Sort", "para.sort"),
                 ("Show/Hide ¶", "view.marks"),
-                ("Left-to-Right Text Direction", "para.ltr"),
-                ("Right-to-Left Text Direction", "para.rtl"),
             ] {
                 MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
             }

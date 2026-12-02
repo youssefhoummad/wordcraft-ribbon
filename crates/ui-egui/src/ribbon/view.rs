@@ -21,17 +21,17 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             Button::command(CommandRef::new("view.readMode"))
                 .label(tl!("Read\nMode").to_string())
                 .icon(IconId::new("readMode"))
-                .arrangement(Arrangement::Stacked)
+                .arrangement(Arrangement::Inline)
                 .show(ui);
             Button::command(CommandRef::new("view.printLayout"))
                 .label(tl!("Print\nLayout").to_string())
                 .icon(IconId::new("printLayout"))
-                .arrangement(Arrangement::Stacked)
+                .arrangement(Arrangement::Inline)
                 .show(ui);
             Button::command(CommandRef::new("view.webLayout"))
                 .label(tl!("Web\nLayout").to_string())
                 .icon(IconId::new("webLayout"))
-                .arrangement(Arrangement::Stacked)
+                .arrangement(Arrangement::Inline)
                 .show(ui);
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
                 Button::command(CommandRef::new("view.outline")).label(tl!("Outline").to_string()).icon(IconId::new("outline")).show(ui);
@@ -49,48 +49,48 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::new("view.focus"))
             .label(tl!("Focus").to_string())
             .icon(IconId::new("focus"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("view.immersive"))
             .label(tl!("Immersive\nReader").to_string())
             .icon(IconId::new("immersive"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
     row.group(RibbonGroup::new("view.pageMovement", tl!("Page Movement").to_string(), IconId::new("vertical").into()), |ui| {
         Button::command(CommandRef::new("view.vertical"))
             .label(tl!("Vertical").to_string())
             .icon(IconId::new("vertical"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("view.sideToSide"))
             .label(tl!("Side\nto Side").to_string())
             .icon(IconId::new("sideToSide"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()), |ui| {
-        // Three rows fill the group's height; a fourth check box would run into its label.
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            show_check(ui, app, "Ruler", "view.ruler", v.ruler);
-            show_check(ui, app, "Gridlines", "view.gridlines", v.gridlines);
-            show_check(ui, app, "Navigation Pane", "view.navigationPane", v.nav_pane);
-        });
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
-        });
+    // Show, split in three: the ruler with the gridlines, the navigation pane, and white space.
+    row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
+        show_check(ui, app, "Ruler", "view.ruler", v.ruler);
+        show_check(ui, app, "Gridlines", "view.gridlines", v.gridlines);
+    });
+    row.group(RibbonGroup::new("view.showNavigation", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
+        show_check(ui, app, "Navigation Pane", "view.navigationPane", v.nav_pane);
+    });
+    row.group(RibbonGroup::new("view.showWhiteSpace", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
+        show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
     });
     row.group(RibbonGroup::new("view.zoom", tl!("Zoom").to_string(), IconId::new("zoom").into()), |ui| {
         labelled(ui, |ui| {
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "zoom"})))
                 .label(tl!("Zoom").to_string())
                 .icon(IconId::new("zoom"))
-                .arrangement(Arrangement::Stacked)
+                .arrangement(Arrangement::Inline)
                 .show(ui);
             Button::command(CommandRef::new("view.zoom100"))
                 .label(tl!("100%").to_string())
                 .icon(crate::icons::spec("zoom100"))
-                .arrangement(Arrangement::Stacked)
+                .arrangement(Arrangement::Inline)
                 .show(ui);
             // Step the zoom up and down by 10% (issue #67), from whatever the page shows now.
             Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -120,9 +120,9 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::new("view.darkMode"))
             .label(tl!("Switch\nModes").to_string())
             .icon(IconId::new("darkMode"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
-        let face = Button::new(tl!("Interface\nTheme").to_string()).icon(IconId::new("interfaceTheme")).arrangement(Arrangement::Stacked);
+        let face = Button::new(tl!("Interface\nTheme").to_string()).icon(IconId::new("interfaceTheme")).arrangement(Arrangement::Inline);
         menu_button(ui, face, tl!("Interface Theme").to_string(), None, |ui, _| {
             for a in crate::theme::Appearance::ALL {
                 MenuItem::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
@@ -132,21 +132,21 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), IconId::new("wordcraft.more").into()), |ui| {
+    row.group(RibbonGroup::new("view.window", tl!("Window").to_string(), IconId::new("wordcraft.more").into()).inline(), |ui| {
         Button::command(CommandRef::new("view.newWindow"))
             .label(tl!("New\nWindow").to_string())
             .icon(IconId::new("newWindow"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("view.arrangeAll"))
             .label(tl!("Arrange\nAll").to_string())
             .icon(IconId::new("arrangeAll"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         Button::command(CommandRef::new("view.split"))
             .label(tl!("Split").to_string())
             .icon(IconId::new("wordcraft.split"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
         // Across the app's windows (#322; `windows`), read in this pass.
         let w = app.session.windows.clone();
@@ -179,27 +179,27 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         )
         .label(tl!("Switch\nWindows").to_string())
         .icon(IconId::new("switchWindows"))
-        .arrangement(Arrangement::Stacked)
+        .arrangement(Arrangement::Inline)
         .show(ui);
         ToggleButton::command(CommandRef::new("view.fullScreen"))
             .label(tl!("Full\nScreen").to_string())
             .icon(IconId::new("fullScreen"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .selected(v.full_screen)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), IconId::new("macros").into()), |ui| {
+    row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), IconId::new("macros").into()).inline(), |ui| {
         Button::command(CommandRef::new("tools.macros"))
             .label(tl!("Macros").to_string())
             .icon(IconId::new("macros"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.templates", tl!("Templates").to_string(), crate::icons::spec("documentTemplate")), |ui| {
+    row.group(RibbonGroup::new("view.templates", tl!("Templates").to_string(), crate::icons::spec("documentTemplate")).inline(), |ui| {
         Button::command(CommandRef::new("tools.templates"))
             .label(tl!("Templates").to_string())
             .icon(crate::icons::spec("documentTemplate"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
 }
@@ -256,7 +256,7 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::new("outline.close"))
             .label(tl!("Close\nOutline View").to_string())
             .icon(IconId::new("closeOutline"))
-            .arrangement(Arrangement::Stacked)
+            .arrangement(Arrangement::Inline)
             .show(ui);
     });
 }
