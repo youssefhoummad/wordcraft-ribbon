@@ -113,7 +113,7 @@ jobs:
           bh=$(echo "$rest" | cut -d+ -f1)
           bx=$(echo "$rest" | cut -d+ -f2)
           by=$(echo "$rest" | cut -d+ -f3)
-          cx=$(python3 -c "print(int((($bx + $bw/2)) * 1.1197))")
+          cx=$(python3 -c "print(int((($bx + $bw - 13)) * 1.1197))")
           cy=$(python3 -c "print(int(((105 + $by + 13)) * 1.1197))")
           echo "clicking ruler item at $cx $cy"
           xdotool mousemove $cx $cy click 1
