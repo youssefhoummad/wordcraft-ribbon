@@ -204,8 +204,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         let mut mesh = egui::Mesh::default();
         let (top, clear) = (egui::Color32::from_black_alpha(alpha), egui::Color32::from_black_alpha(0));
         for (y, color) in [(bottom, top), (bottom + height, clear)] {
-            mesh.colored_vertex(egui::pos2(*x.start(), y), color);
-            mesh.colored_vertex(egui::pos2(*x.end(), y), color);
+            mesh.colored_vertex(egui::pos2(x.min, y), color);
+            mesh.colored_vertex(egui::pos2(x.max, y), color);
         }
         mesh.add_triangle(0, 1, 2);
         mesh.add_triangle(1, 3, 2);
