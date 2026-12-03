@@ -8,7 +8,7 @@ use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
 use craft::ui::pickers::Select;
 
-use super::common::{labelled, menu_button};
+use super::common::labelled;
 use super::{Ui, WordApp, json};
 
 /// The View tab's Views, Immersive, Page Movement, Show, Zoom, Dark Mode, Window, Macros and Templates
@@ -71,11 +71,11 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     // Show, split in three: the ruler with the gridlines, the navigation pane, and white space.
     row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
-        show_toggle(ui, app, "Ruler", "view.ruler", "wordcraft.ruler", v.ruler);
-        show_toggle(ui, app, "Gridlines", "view.gridlines", "gridlines", v.gridlines);
+        show_toggle(ui, "Ruler", "view.ruler", "wordcraft.ruler", v.ruler);
+        show_toggle(ui, "Gridlines", "view.gridlines", "gridlines", v.gridlines);
     });
     row.group(RibbonGroup::new("view.showNavigation", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
-        show_toggle(ui, app, "Navigation Pane", "view.navigationPane", "navPane", v.nav_pane);
+        show_toggle(ui, "Navigation Pane", "view.navigationPane", "navPane", v.nav_pane);
     });
     row.group(RibbonGroup::new("view.showWhiteSpace", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
         show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
@@ -209,13 +209,12 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
 }
 
-/// A check box: a change runs `id` with the new value.
 /// A Show option as a button with its own icon, pressed while the option is on.
-fn show_toggle(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, icon: &'static str, on: bool) {
-    let out = ToggleButton::command(CommandRef::new(id)).label(tl!(label).to_string()).icon(crate::icons::spec(icon)).selected(on).show(ui);
-    let _ = out;
+fn show_toggle(ui: &mut Ui, label: &str, id: &str, icon: &'static str, on: bool) {
+    ToggleButton::command(CommandRef::new(id)).label(tl!(label).to_string()).icon(crate::icons::spec(icon)).selected(on).show(ui);
 }
 
+/// A check box: a change runs `id` with the new value.
 fn show_check(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, on: bool) {
     let out = Checkbox::new(Bind::given(on)).label(tl!(label).to_string()).show(ui);
     if let Some(&value) = out.events.committed() {

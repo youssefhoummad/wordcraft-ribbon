@@ -12,7 +12,6 @@ use wordcraft_doc::props::Align;
 
 use super::home as classic;
 use super::{WordApp, common::menu_button};
-use crate::colors::Remember;
 
 /// Thin vertical divider between clusters of icons, as in the reference ribbon.
 fn divider(ui: &mut egui::Ui) {
@@ -196,7 +195,6 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         // The commands the single row has no room for. Nothing here repeats a button of the row.
         let face = Button::new(more_commands_label()).icon(crate::icons::spec("more")).tooltip(more_commands_label());
         menu_button(ui, face, more_commands_label(), None, |ui, cx| {
-            let _ = cx;
             for &i in &over {
                 ui.horizontal(|ui| section(ui, app, i));
                 Divider::horizontal().show(ui);

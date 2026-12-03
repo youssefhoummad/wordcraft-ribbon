@@ -74,15 +74,12 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
     RibbonOutput { shown: None, picked: None, controls: None, tabs: None, tab_ids: Default::default() }
 }
 
-/// How the ribbon buttons look, in points: the old ribbon drew its large icons 32
-/// points square and the rest 17, its menu arrows as filled triangles in 10 points, and its small
-/// rows 22 points apart (20-point buttons a tight gap apart); its tabs rest in the text colour
-/// over a 3-point underline; its body stands on its own lighter fill, ruled above and below.
+/// How the ribbon buttons look, in points: the one-line ribbon draws 20-point icons in 18-point buttons, its menu arrows
+/// as filled triangles in 10 points, and a 30-point row; its tabs rest in the text colour over a 3-point underline;
+/// its body stands on its own lighter fill, ruled above and below.
 const RIBBON_LOOK: RibbonLook = RibbonLook::new(20, 18).arrow(10).row(30).tabs(3).body(craft::menu::ribbon::RibbonBody::Band).simple();
 
-/// Draws the Read toolbar or the full ribbon, switching to and from the contextual Equation and
-/// Outlining tabs and showing the available tab strip. The output carries the record of the ribbon's
-/// controls for the keytips.
+/// The ribbon row's width in points (`f32` bits), stored by `show` each frame for the Home row's fit.
 static RIBBON_WIDTH: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(f32::to_bits(10000.0));
 
 /// The width in points the ribbon row has, as the last frame set it.
@@ -90,6 +87,9 @@ pub(crate) fn ribbon_width() -> f32 {
     f32::from_bits(RIBBON_WIDTH.load(std::sync::atomic::Ordering::Relaxed))
 }
 
+/// Draws the Read toolbar or the full ribbon, switching to and from the contextual Equation and
+/// Outlining tabs and showing the available tab strip. The output carries the record of the ribbon's
+/// controls for the keytips.
 pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     RIBBON_WIDTH.store(ui.available_width().to_bits(), std::sync::atomic::Ordering::Relaxed);
     if app.session.view.read_mode {

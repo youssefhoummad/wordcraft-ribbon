@@ -487,7 +487,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     };
     // Advanced paragraph tools (#5043): conversions and cleanup over the selection, or the
     // whole document with Ctrl+A first (the commands take `scope: "all"` for that as well).
-    let mut body_paragraphTools = |ui: &mut Ui, app: &mut WordApp| {
+    let mut body_paragraph_tools = |ui: &mut Ui, _app: &mut WordApp| {
         let face = Button::new(paragraph_tools_label())
             .icon(crate::icons::spec("pilcrow"))
             .tooltip(paragraph_tools_label())
@@ -497,7 +497,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let mut body_styles = |ui: &mut Ui, app: &mut WordApp| {
         super::galleries::styles_list(ui, app, st.get("style").and_then(Value::as_str));
     };
-    let mut body_editing = |ui: &mut Ui, app: &mut WordApp| {
+    let mut body_editing = |ui: &mut Ui, _app: &mut WordApp| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             let face = Button::new(tl!("Find").to_string()).icon(IconId::new("find")).tooltip(tl!("Find").to_string());
             menu_button(ui, face, tl!("Find").to_string(), Some("edit.find"), |ui, _| {
@@ -523,14 +523,14 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     };
-    let mut body_voice = |ui: &mut Ui, app: &mut WordApp| {
+    let mut body_voice = |ui: &mut Ui, _app: &mut WordApp| {
         Button::command(CommandRef::new("tools.dictate"))
             .icon(IconId::new("dictate"))
             .label(tl!("Dictate").to_string())
             .arrangement(Arrangement::Stacked)
             .show(ui);
     };
-    let mut body_editor = |ui: &mut Ui, app: &mut WordApp| {
+    let mut body_editor = |ui: &mut Ui, _app: &mut WordApp| {
         Button::command(CommandRef::new("review.spelling"))
             .icon(crate::icons::spec("editor"))
             .label(tl!("Editor").to_string())
@@ -543,7 +543,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let mut hidden = false;
     let mut bodies: Vec<(&str, &str, &str, Option<&str>, f32, &mut dyn FnMut(&mut Ui, &mut WordApp))> = vec![
         ("styles", "Styles", "styles", Some("styles.pane"), 92.0, &mut body_styles),
-        ("paragraphTools", "Paragraph Tools", "pilcrow", None, 125.0, &mut body_paragraphTools),
+        ("paragraphTools", "Paragraph Tools", "pilcrow", None, 125.0, &mut body_paragraph_tools),
         ("editing", "Editing", "find", None, 95.0, &mut body_editing),
         ("voice", "Voice", "dictate", None, 85.0, &mut body_voice),
         ("editor", "Editor", "editor", None, 95.0, &mut body_editor),

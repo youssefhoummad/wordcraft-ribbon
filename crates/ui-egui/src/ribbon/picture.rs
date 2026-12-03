@@ -107,9 +107,9 @@ pub(super) fn picture_format(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     // The launcher opens the Size dialog: scale, Lock aspect ratio, the original size (#2573).
     row.group(RibbonGroup::new("picture.size", tl!("Size"), IconId::new("wordcraft.more").into()).launcher(CommandRef::new("picture.size")).inline(), |ui| {
-        let (media, w0, h0, crop0, alt0) = match wordcraft_engine::cmd::objects::selected(&app.session) {
-            Some((_, wordcraft_doc::para::InlineObject::Image { media, w, h, alt, crop, .. })) => (media, w, h, crop, alt),
-            _ => (String::new(), 0.0, 0.0, [0.0; 4], String::new()),
+        let (media, w0, h0, alt0) = match wordcraft_engine::cmd::objects::selected(&app.session) {
+            Some((_, wordcraft_doc::para::InlineObject::Image { media, w, h, alt, .. })) => (media, w, h, alt),
+            _ => (String::new(), 0.0, 0.0, String::new()),
         };
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
