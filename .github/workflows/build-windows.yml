@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      WORDCRAFT_VERSION: 0.19.1-ribbon.9
+      WORDCRAFT_VERSION: 0.19.1-ribbon.10
     steps:
       - uses: actions/checkout@v4
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
@@ -44,19 +44,19 @@ jobs:
           Copy-Item LICENSE-MIT,LICENSE-APACHE,NOTICE,ATTRIBUTION.md dist/WordCraft-ribbon-trial/
           Copy-Item crates/ui-egui/icons/microsoft/LICENSE dist/WordCraft-ribbon-trial/Microsoft-Fluent-LICENSE.txt
           @"
-          WordCraft 0.19.1-ribbon.9 trial, Windows x64
+          WordCraft 0.19.1-ribbon.10 trial, Windows x64
           Source commit: $env:GITHUB_SHA
           Extract the entire folder, then open wordcraft.exe.
           This is an unsigned custom build, not a Microsoft product.
           Built on upstream WordCraft main 647e7261 (2026-12-02). Includes original Microsoft Fluent SVGs, single-row Home controls and ungrouped tab options.
           Exact parity with current Word for the web is NOT verified.
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
-          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.19.1-ribbon.9-windows-x64.zip
-          Get-FileHash dist/WordCraft-0.19.1-ribbon.9-windows-x64.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip
+          Get-FileHash dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: dist/WordCraft-0.19.1-ribbon.9-windows-x64.zip
+          path: dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
         continue-on-error: true
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-9 dist/WordCraft-0.19.1-ribbon.9-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.9 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02), on top of trial 8 (which is on main). Source commit: $GITHUB_SHA. Round 8: thinner scrollbars (10 pt, for every scrollbar); the one-line ribbon is 2 px taller; Clear Formatting sits with Bold/Italic/Underline/Strikethrough; Design Page Borders has a new icon; Layout Text Direction shows its full label; View Ruler and Navigation Pane are icon buttons; Dark Mode shows System/Light/Dark directly; Quick Access and title-bar buttons are slightly bigger. NOT verified: the Windows title bar, and how the scrollbar looks on Windows (measured only in Linux CI screenshots). Unsigned custom build; extract the ZIP and run wordcraft.exe."..." button with a down arrow instead of the edge arrow; Citations labels are shown in full; the scrollbar is thinner (about 12 px); automatic updates are turned off (this build never offers the upstream update); About now shows 0.19.1-ribbon.9 instead of 0.18.1. NOT verified: the Windows title bar (Windows-only code, Linux CI cannot show it). Everything else checked in Linux CI Arabic screenshots only. Unsigned custom build; extract the ZIP and run wordcraft.exe."
+          gh release create ribbon-trial-10 dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.10 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02), on top of trial 9 (which is on main). Source commit: $GITHUB_SHA. Round 9: on every tab except Home, a narrow window now moves the groups that do not fit into the \"...\" button (before, the left-side groups, such as Layout's Arrange, vanished with no button); View Gridlines is an icon button; Dark Mode shows a sun (Light), a moon (Dark), and a half-black half-white page icon for Switch Modes; the Clear Formatting button in the Quick Access bar uses a larger icon. NOT verified: the Windows title bar, the Quick Access Clear Formatting size (CI cannot show it), and Windows rendering in general (checked only in Linux CI Arabic screenshots). Known leftovers: at very narrow widths the \"...\" list can be cut at the window edge. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows
