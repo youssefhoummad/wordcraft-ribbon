@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      WORDCRAFT_VERSION: 0.19.1-ribbon.7
+      WORDCRAFT_VERSION: 0.19.1-ribbon.8
     steps:
       - uses: actions/checkout@v4
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
@@ -44,19 +44,19 @@ jobs:
           Copy-Item LICENSE-MIT,LICENSE-APACHE,NOTICE,ATTRIBUTION.md dist/WordCraft-ribbon-trial/
           Copy-Item crates/ui-egui/icons/microsoft/LICENSE dist/WordCraft-ribbon-trial/Microsoft-Fluent-LICENSE.txt
           @"
-          WordCraft 0.19.1-ribbon.7 trial, Windows x64
+          WordCraft 0.19.1-ribbon.8 trial, Windows x64
           Source commit: $env:GITHUB_SHA
           Extract the entire folder, then open wordcraft.exe.
           This is an unsigned custom build, not a Microsoft product.
           Built on upstream WordCraft main 647e7261 (2026-12-02). Includes original Microsoft Fluent SVGs, single-row Home controls and ungrouped tab options.
           Exact parity with current Word for the web is NOT verified.
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
-          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.19.1-ribbon.7-windows-x64.zip
-          Get-FileHash dist/WordCraft-0.19.1-ribbon.7-windows-x64.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.19.1-ribbon.8-windows-x64.zip
+          Get-FileHash dist/WordCraft-0.19.1-ribbon.8-windows-x64.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: dist/WordCraft-0.19.1-ribbon.7-windows-x64.zip
+          path: dist/WordCraft-0.19.1-ribbon.8-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
         continue-on-error: true
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-7 dist/WordCraft-0.19.1-ribbon.7-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.7 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02). Source commit: $GITHUB_SHA. Round 6 on top of trial 6 (no CJK fonts): labels such as Page Borders are no longer cut to the first line; Equation is inline (Insert tab one row); Design style sets are a Style Sets drop-down (Design tab one row); the profile button is removed; in a narrow window Home moves the clusters that do not fit into the More Commands (...) menu, and on the other tabs groups no longer vanish (the ones that do not fit are reached with the edge arrow). On Windows the app now draws its own title bar, so quick access and the document name sit beside minimise and close. NOT verified: the Windows title bar (Windows-only code, Linux CI cannot show it). Search box position is unchanged. Everything else checked only in Linux CI screenshots. Unsigned custom build; extract the ZIP and run wordcraft.exe."
+          gh release create ribbon-trial-8 dist/WordCraft-0.19.1-ribbon.8-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.8 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02). Source commit: $GITHUB_SHA. Round 7 on top of trial 7: the search is a magnifier that expands into the field on click; Quick Access icons are Microsoft Fluent icons; the ribbon has a soft shadow at its bottom; on every tab, groups that do not fit a narrow window go into a "..." button with a down arrow instead of the edge arrow; Citations labels are shown in full; the scrollbar is thinner (about 12 px); automatic updates are turned off (this build never offers the upstream update); About now shows 0.19.1-ribbon.8 instead of 0.18.1. NOT verified: the Windows title bar (Windows-only code, Linux CI cannot show it). Everything else checked in Linux CI Arabic screenshots only. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows
