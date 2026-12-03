@@ -75,7 +75,7 @@ index c769c926f..3a1a895e5 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..fd60c6bf0 100644
+index 62f2debcc..ae88e0169 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -24,12 +24,17 @@ craft_ui::words! {
@@ -176,7 +176,7 @@ index 62f2debcc..fd60c6bf0 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,6 +246,38 @@ impl RibbonRow<'_> {
+@@ -215,6 +246,45 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -205,7 +205,14 @@ index 62f2debcc..fd60c6bf0 100644
 +            );
 +            return self;
 +        }
-+        let crowded = simple && !group.pinned && (self.spilled || known.is_some_and(|w| used + w + OVERFLOW_RESERVE > window_room));
++        // Where this group would end, by the edge it grows toward: past the view's edge (less the room the "..." button
++        // keeps), it goes into the button. This is the place the row hides a group by, so the two rules agree.
++        let ends_past = |w: f32| match self.groups.last() {
++            Some(last) if rtl => last.min.x - w - OVERFLOW_RESERVE < view.min.x,
++            Some(last) => last.max.x + w + OVERFLOW_RESERVE > view.max.x,
++            None => false,
++        };
++        let crowded = simple && !group.pinned && (self.spilled || known.is_some_and(|w| ends_past(w) || used + w + OVERFLOW_RESERVE > window_room));
 +        if crowded {
 +            self.spilled = true;
 +            self.over.push(group.key);
@@ -215,7 +222,7 @@ index 62f2debcc..fd60c6bf0 100644
          levelled_unit(self.ui, id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
-@@ -223,7 +286,7 @@ impl RibbonRow<'_> {
+@@ -223,7 +293,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
              }
@@ -224,7 +231,7 @@ index 62f2debcc..fd60c6bf0 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -235,11 +298,40 @@ impl RibbonRow<'_> {
+@@ -235,11 +305,40 @@ impl RibbonRow<'_> {
                  },
                  |ui| group.unit(ui, id, &mut add, level, &room),
              );

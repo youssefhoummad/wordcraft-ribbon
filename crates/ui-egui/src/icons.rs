@@ -202,6 +202,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("outlineTop", include_bytes!("../icons/microsoft/arrow_upload_20_regular.svg")),
     ("outlineUp", include_bytes!("../icons/microsoft/arrow_up_20_regular.svg")),
     ("pageBorders", include_bytes!("../icons/pageBorders.svg")),
+    ("pageHalf", include_bytes!("../icons/pageHalf.svg")),
     ("pageBreak", include_bytes!("../icons/microsoft/document_page_break_20_regular.svg")),
     ("pageColor", include_bytes!("../icons/microsoft/color_background_20_regular.svg")),
     ("pageNumber", include_bytes!("../icons/microsoft/number_symbol_20_regular.svg")),
@@ -283,6 +284,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("showNotes", include_bytes!("../icons/showNotes.svg")),
     ("shrink", include_bytes!("../icons/microsoft/font_decrease_20_regular.svg")),
     ("sideBySide", include_bytes!("../icons/microsoft/panel_left_contract_20_regular.svg")),
+    ("sun", include_bytes!("../icons/sun.svg")),
     ("sideToSide", include_bytes!("../icons/microsoft/arrow_swap_20_regular.svg")),
     ("signature", include_bytes!("../icons/signature.svg")),
     ("size", include_bytes!("../icons/microsoft/document_20_regular.svg")),
@@ -615,6 +617,10 @@ pub fn for_command(id: &str) -> IconSpec<'static> {
         if name == plain {
             return spec(plain);
         }
+    }
+    // The toolbar draws a command the Microsoft way even when its ribbon button is a text glyph (Clear Formatting).
+    if name == "clear" {
+        return IconSpec::svg(IconId::new("clear"));
     }
     // A text glyph is found by the plain name (`pilcrow`); the app's own SVG of a catalog name
     // (`wordcraft.pilcrow`) applies only to the SVG fallback.

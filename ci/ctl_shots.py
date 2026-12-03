@@ -61,10 +61,10 @@ call("ui.backstage", {"value": False})
 time.sleep(1)
 call("ui.tab", {"tab": "Home"})
 # A narrow window: the groups that do not fit go into the overflow menu, none vanish.
-for width in (1100, 760):
+for width in (1280, 1100, 760):
     call("ui.resize", {"width": width, "height": 900})
     time.sleep(2)
-    for tab in ["Home", "Insert", "Design", "View"]:
+    for tab in ["Home", "Insert", "Design", "View", "Layout", "References", "Review", "Mailings", "Draw", "Citations"]:
         call("ui.tab", {"tab": tab})
         shot(f"narrow{width}-{tab.lower()}")
 call("ui.resize", {"width": 1600, "height": 900})

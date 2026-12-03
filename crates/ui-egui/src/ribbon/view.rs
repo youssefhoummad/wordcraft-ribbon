@@ -72,7 +72,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // Show, split in three: the ruler with the gridlines, the navigation pane, and white space.
     row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
         show_toggle(ui, app, "Ruler", "view.ruler", "wordcraft.ruler", v.ruler);
-        show_check(ui, app, "Gridlines", "view.gridlines", v.gridlines);
+        show_toggle(ui, app, "Gridlines", "view.gridlines", "gridlines", v.gridlines);
     });
     row.group(RibbonGroup::new("view.showNavigation", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
         show_toggle(ui, app, "Navigation Pane", "view.navigationPane", "navPane", v.nav_pane);
@@ -119,7 +119,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("view.darkMode", tl!("Dark Mode").to_string(), IconId::new("darkMode").into()).inline(), |ui| {
         Button::command(CommandRef::new("view.darkMode"))
             .label(tl!("Switch\nModes").to_string().replace('\n', " ").to_string())
-            .icon(IconId::new("darkMode"))
+            .icon(IconId::new("pageHalf"))
             .arrangement(Arrangement::Inline)
             .show(ui);
         // The interface theme's choices stand in the group, not behind a drop-down.
@@ -127,7 +127,11 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             for a in crate::theme::Appearance::ALL {
                 ToggleButton::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
                     .label(tl!(a.label()).to_string())
-                    .icon(IconId::new("interfaceTheme"))
+                    .icon(IconId::new(match a {
+                        crate::theme::Appearance::Light => "sun",
+                        crate::theme::Appearance::Dark => "darkMode",
+                        crate::theme::Appearance::System => "interfaceTheme",
+                    }))
                     .selected(app.ui.theme == a)
                     .show(ui);
             }
