@@ -74,3 +74,23 @@ call("ui.tab", {"tab": "Home"})
 call("ui.tab", {"tab": "Home"})
 shot("home-after")
 print(json.dumps(call("ui.inspect").get("result", {}))[:600])
+
+# Click shots: the "..." overflow popups (Home's More Commands, Design and View), and the search magnifier.
+def click(x, y):
+    call("ui.click", {"x": x, "y": y, "coordinates": "screen"})
+    time.sleep(1)
+for width, tab, at in [(1100, "Home", (350, 83)), (760, "Home", (282, 82)), (760, "Design", (44, 79)), (760, "View", (47, 79)), (760, "Insert", (44, 79))]:
+    call("ui.resize", {"width": width, "height": 900})
+    time.sleep(2)
+    call("ui.tab", {"tab": tab})
+    time.sleep(1)
+    click(*at)
+    shot(f"popup{width}-{tab.lower()}")
+    call("ui.key", {"key": "Escape"})
+    time.sleep(1)
+call("ui.resize", {"width": 1100, "height": 900})
+time.sleep(2)
+call("ui.tab", {"tab": "Insert"})
+click(141, 15)
+shot("search-open")
+call("ui.key", {"key": "Escape"})
