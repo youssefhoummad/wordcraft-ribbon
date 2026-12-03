@@ -75,7 +75,7 @@ index c769c926f..3a1a895e5 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..db42e6df9 100644
+index 62f2debcc..883cbcf60 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -24,12 +24,17 @@ craft_ui::words! {
@@ -235,7 +235,7 @@ index 62f2debcc..db42e6df9 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -235,11 +309,48 @@ impl RibbonRow<'_> {
+@@ -235,11 +309,49 @@ impl RibbonRow<'_> {
                  },
                  |ui| group.unit(ui, id, &mut add, level, &room),
              );
@@ -279,7 +279,8 @@ index 62f2debcc..db42e6df9 100644
 +                overrides.values.set(icons);
 +            },
 +            |ui| {
-+                Row::new().show(ui, |ui, _| fill(ui, &keys));
++                // One group to a line, so a long list never runs past the window's edge.
++                Stack::new().gap(Gap::Tight).show(ui, |ui, _| fill(ui, &keys));
 +            },
 +        );
 +    });
