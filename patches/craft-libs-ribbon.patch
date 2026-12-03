@@ -266,7 +266,7 @@ index 62f2debcc..fd60c6bf0 100644
 +    });
 +}
 diff --git a/crates/ui-canvas/src/canvas/scrollbars/mod.rs b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
-index b1c77548d..fe0522344 100644
+index b1c77548d..9844a1515 100644
 --- a/crates/ui-canvas/src/canvas/scrollbars/mod.rs
 +++ b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
 @@ -60,7 +60,7 @@ const TIP: &str = "tip";
@@ -274,7 +274,7 @@ index b1c77548d..fe0522344 100644
  fn bar_size(tokens: &UiTokens, document_chrome: bool) -> (f32, f32) {
      let margin = if document_chrome { 0.0 } else { tokens.space.gap.tight };
 -    (tokens.size.icon.md, margin)
-+    (12.0, margin)
++    (10.0, margin)
  }
  
  /// The thumb part that `PartsCx::scroll` declares for the bar `bar`.
@@ -334,6 +334,19 @@ index caa9685b9..6a6221b55 100644
      }
  
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
+diff --git a/crates/ui-contract/src/style/paint.rs b/crates/ui-contract/src/style/paint.rs
+index 213b7234f..1d3179249 100644
+--- a/crates/ui-contract/src/style/paint.rs
++++ b/crates/ui-contract/src/style/paint.rs
+@@ -234,7 +234,7 @@ pub(crate) fn scroll_bar_look_of(tokens: &UiTokens, kind: ScrollBarKind) -> Scro
+     let hover = style_color(c.state.hover);
+     let (thickness, thin) = match kind {
+         ScrollBarKind::Floating => (tokens.size.handle.sm, tokens.stroke.thick),
+-        ScrollBarKind::Docked => (tokens.size.icon.md, tokens.size.icon.md),
++        ScrollBarKind::Docked => (10.0, 10.0),
+     };
+     let (track, rest) = match kind {
+         ScrollBarKind::Floating => (Stateful::new(clear).off(craft_theme::States::new(clear, hover, hover, clear)), thin),
 diff --git a/crates/ui-widgets/src/buttons/button.rs b/crates/ui-widgets/src/buttons/button.rs
 index 19f7fd0fa..c104a69d7 100644
 --- a/crates/ui-widgets/src/buttons/button.rs
@@ -348,7 +361,7 @@ index 19f7fd0fa..c104a69d7 100644
              style.text.color = text.clone();
              // A place's icon is the large icon, not a control's standard one, set off from its name by a section gap: a
 diff --git a/crates/ui-widgets/src/buttons/face.rs b/crates/ui-widgets/src/buttons/face.rs
-index 6fe074abf..0f1bff773 100644
+index 6fe074abf..211d8c994 100644
 --- a/crates/ui-widgets/src/buttons/face.rs
 +++ b/crates/ui-widgets/src/buttons/face.rs
 @@ -201,7 +201,11 @@ impl<'a> FaceSpec<'a> {
@@ -364,6 +377,16 @@ index 6fe074abf..0f1bff773 100644
      }
  
      /// The spec as the face shows it under `level`, with the label dropped where `drops_label` says.
+@@ -449,7 +453,8 @@ pub(crate) fn icon_face(cx: &StyleCx<'_>) -> IconFace {
+     let radius = tile_corners(cx, &off);
+     IconFace {
+         surface: on_surface(cx, &off, &on).radius(radius),
+-        metrics: Metrics::new().min_size(Vec2::splat(super::row_height(cx, cx.control().height))),
++        // A title-bar tool button (the Quick Access Toolbar's) stands a little roomier than a plain icon button.
++        metrics: Metrics::new().min_size(Vec2::splat(super::row_height(cx, cx.control().height) + if cx.glyph_role() == GlyphRole::Tool { 4.0 } else { 0.0 })),
+         glyph: IconLook::new(side, ink.on(on.text.off)),
+     }
+ }
 diff --git a/crates/ui-widgets/src/buttons/mod.rs b/crates/ui-widgets/src/buttons/mod.rs
 index 0f4d54c65..fc50cc910 100644
 --- a/crates/ui-widgets/src/buttons/mod.rs

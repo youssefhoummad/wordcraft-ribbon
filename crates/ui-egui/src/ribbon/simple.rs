@@ -58,6 +58,10 @@ fn section(ui: &mut egui::Ui, app: &mut WordApp, i: usize) {
             for (name, label, id, key) in [("bold", "Bold", "format.bold", "bold"), ("italic", "Italic", "format.italic", "italic"), ("underline", "Underline", "format.underline", "underline"), ("strike", "Strikethrough", "format.strikethrough", "strike")] {
                 ToggleButton::command(CommandRef::new(id)).icon(crate::icons::spec(name)).icon_only().selected(st.get(key).and_then(Value::as_bool).unwrap_or(false)).tooltip(tl!(label).to_string()).show(ui);
             }
+            IconButton::command(crate::icons::spec("clear"), CommandRef::new("format.clear"))
+                .label(tl!("Clear All Formatting").to_string())
+                .tooltip(tl!("Clear All Formatting").to_string())
+                .show(ui);
         }
         3 => {
             crate::colors::highlight_split(ui, app, tl!("Text Highlight Color"));
@@ -159,17 +163,11 @@ fn section(ui: &mut egui::Ui, app: &mut WordApp, i: usize) {
                 .tooltip(tl!("Editor").to_string())
                 .show(ui);
         }
-        8 => {
-            IconButton::command(crate::icons::spec("clear"), CommandRef::new("format.clear"))
-                .label(tl!("Clear All Formatting").to_string())
-                .tooltip(tl!("Clear All Formatting").to_string())
-                .show(ui);
-        }
         _ => {}
     }
 }
 
-const SECTIONS: usize = 9;
+const SECTIONS: usize = 8;
 
 /// How wide a cluster stood the last time it was drawn, kept so the next pass can tell what fits.
 fn width_of(ctx: &egui::Context, i: usize) -> Option<f32> {

@@ -201,7 +201,7 @@ static WORDCRAFT_ICONS_TABLE: &[(&str, &[u8])] = &[
     ("outlinePromote", include_bytes!("../icons/microsoft/arrow_left_20_regular.svg")),
     ("outlineTop", include_bytes!("../icons/microsoft/arrow_upload_20_regular.svg")),
     ("outlineUp", include_bytes!("../icons/microsoft/arrow_up_20_regular.svg")),
-    ("pageBorders", include_bytes!("../icons/microsoft/border_outside_20_regular.svg")),
+    ("pageBorders", include_bytes!("../icons/pageBorders.svg")),
     ("pageBreak", include_bytes!("../icons/microsoft/document_page_break_20_regular.svg")),
     ("pageColor", include_bytes!("../icons/microsoft/color_background_20_regular.svg")),
     ("pageNumber", include_bytes!("../icons/microsoft/number_symbol_20_regular.svg")),

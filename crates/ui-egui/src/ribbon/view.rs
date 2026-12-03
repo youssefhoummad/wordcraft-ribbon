@@ -71,11 +71,11 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     // Show, split in three: the ruler with the gridlines, the navigation pane, and white space.
     row.group(RibbonGroup::new("view.show", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
-        show_check(ui, app, "Ruler", "view.ruler", v.ruler);
+        show_toggle(ui, app, "Ruler", "view.ruler", "wordcraft.ruler", v.ruler);
         show_check(ui, app, "Gridlines", "view.gridlines", v.gridlines);
     });
     row.group(RibbonGroup::new("view.showNavigation", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
-        show_check(ui, app, "Navigation Pane", "view.navigationPane", v.nav_pane);
+        show_toggle(ui, app, "Navigation Pane", "view.navigationPane", "navPane", v.nav_pane);
     });
     row.group(RibbonGroup::new("view.showWhiteSpace", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
         show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
@@ -122,12 +122,13 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("darkMode"))
             .arrangement(Arrangement::Inline)
             .show(ui);
-        let face = Button::new(tl!("Interface\nTheme").to_string().replace('\n', " ").to_string()).icon(IconId::new("interfaceTheme")).arrangement(Arrangement::Inline);
-        menu_button(ui, face, tl!("Interface Theme").to_string(), None, |ui, _| {
+        // The interface theme's choices stand in the group, not behind a drop-down.
+        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for a in crate::theme::Appearance::ALL {
-                MenuItem::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
+                ToggleButton::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
                     .label(tl!(a.label()).to_string())
-                    .radio_mark(app.ui.theme == a)
+                    .icon(IconId::new("interfaceTheme"))
+                    .selected(app.ui.theme == a)
                     .show(ui);
             }
         });
@@ -205,6 +206,12 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 }
 
 /// A check box: a change runs `id` with the new value.
+/// A Show option as a button with its own icon, pressed while the option is on.
+fn show_toggle(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, icon: &'static str, on: bool) {
+    let out = ToggleButton::command(CommandRef::new(id)).label(tl!(label).to_string()).icon(crate::icons::spec(icon)).selected(on).show(ui);
+    let _ = out;
+}
+
 fn show_check(ui: &mut Ui, app: &mut WordApp, label: &str, id: &str, on: bool) {
     let out = Checkbox::new(Bind::given(on)).label(tl!(label).to_string()).show(ui);
     if let Some(&value) = out.events.committed() {

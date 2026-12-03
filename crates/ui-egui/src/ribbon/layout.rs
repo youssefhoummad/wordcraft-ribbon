@@ -76,7 +76,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let dir = wordcraft_engine::cmd::page::text_direction_at(&app.session);
             let stacked =
                 |label: &'static str, icon: &'static str| Button::new(tl!(label)).icon(crate::icons::spec(icon)).arrangement(Arrangement::Inline);
-            menu_button(ui, stacked("Text\nDirection", "textDirection"), tl!("Text Direction"), Some("layout.textDirection"), |ui, _| {
+            menu_button(ui, stacked("Text Direction", "textDirection"), tl!("Text Direction"), Some("layout.textDirection"), |ui, _| {
                 use wordcraft_doc::props::TextDirection;
                 for (label, d) in [
                     ("Horizontal", TextDirection::Horizontal),
