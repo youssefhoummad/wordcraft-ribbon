@@ -25,7 +25,7 @@ impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(fork_check()),
+            updater: Updater::new(&crate::UPDATE_APP, option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))).with_translator(translate).with_source(fork_check()),
             #[cfg(not(target_arch = "wasm32"))]
             startup_check: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -57,7 +57,7 @@ impl WordApp {
     pub fn disable_self_update(&mut self) {
         let rt = &mut self.updates_rt;
         rt.startup_check = false;
-        rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(refused_check());
+        rt.updater = Updater::new(&crate::UPDATE_APP, option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))).with_translator(translate).with_source(refused_check());
     }
 
     /// The Nightly channel's rule: ArtCraft Launcher installs and replaces the nightly build, so
@@ -67,7 +67,7 @@ impl WordApp {
     pub fn use_launcher_updates(&mut self) {
         let rt = &mut self.updates_rt;
         rt.startup_check = false;
-        rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(launcher_check());
+        rt.updater = Updater::new(&crate::UPDATE_APP, option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))).with_translator(translate).with_source(launcher_check());
     }
 
     /// Answers every update check with "up to date" instead of asking GitHub, so a test's result
@@ -202,7 +202,7 @@ fn sync_check_dialog(app: &mut WordApp, can_start: bool) {
         return;
     }
     if !host.is_open::<UpdateCheckDialog>() {
-        host.open(UpdateCheckDialog::new(env!("CARGO_PKG_VERSION")));
+        host.open(UpdateCheckDialog::new(option_env!("WORDCRAFT_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))));
     }
     if let Some(dialog) = host.get_mut::<UpdateCheckDialog>() {
         dialog.set_status(status);
