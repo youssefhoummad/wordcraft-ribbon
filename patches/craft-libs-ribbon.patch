@@ -14,30 +14,34 @@ index c769c926f..9941f06bd 100644
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..35320fc9c 100644
+index 62f2debcc..7b45222f4 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
-@@ -42,14 +42,18 @@ pub struct RibbonGroup<'a> {
+@@ -42,14 +42,22 @@ pub struct RibbonGroup<'a> {
      title: Label,
      icon: IconSpec<'a>,
      launcher: Option<CommandRef>,
 +    inline: bool,
++    pinned: bool,
  }
  
  impl<'a> RibbonGroup<'a> {
      /// A group identified by `key`, titled `title`, with `icon` on its collapsed button.
      pub fn new(key: impl Hash, title: impl Into<Label>, icon: IconSpec<'a>) -> Self {
 -        RibbonGroup { key: key_salt(&key), title: title.into(), icon, launcher: None }
-+        RibbonGroup { key: key_salt(&key), title: title.into(), icon, launcher: None, inline: false }
++        RibbonGroup { key: key_salt(&key), title: title.into(), icon, launcher: None, inline: false, pinned: false }
      }
  
 +    /// Keep this group inline in the simplified ribbon instead of as a dropdown.
 +    pub fn inline(mut self) -> Self { self.inline = true; self }
 +
++    /// Never turn this inline group into its collapsed button, whatever the room (it makes room itself).
++    pub fn pinned(mut self) -> Self { self.pinned = true; self }
++
      /// The command of the group's dialog launcher.
      pub fn launcher(mut self, command: impl Into<CommandRef>) -> Self {
          self.launcher = Some(command.into());
-@@ -61,6 +65,19 @@ impl<'a> RibbonGroup<'a> {
+@@ -61,6 +69,19 @@ impl<'a> RibbonGroup<'a> {
      /// line; the room between them fills. A group fills the line of the ribbon's row (`unit`), so every group's title
      /// sits at the foot of the row.
      fn open(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), room: &TitleRoom) {
@@ -57,7 +61,7 @@ index 62f2debcc..35320fc9c 100644
          let line = if room.line.is_finite() { room.line.max(0.0) } else { 0.0 };
          let side = match (self.launcher.is_some(), room.icons.untitled) {
              (false, _) => 0.0,
-@@ -128,7 +145,7 @@ impl<'a> RibbonGroup<'a> {
+@@ -128,7 +149,7 @@ impl<'a> RibbonGroup<'a> {
      /// One button with the group's icon and title; its popover holds the content at the full level. A press in a
      /// popup the content opens does not close the popover: the overlay family keeps it open.
      fn collapsed(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), icons: RibbonLook) {
@@ -66,7 +70,7 @@ index 62f2debcc..35320fc9c 100644
          // A look that sets menu arrows (`RibbonLook::arrow`) marks the collapsed group's button as the menu it opens.
          let face = if icons.arrow > 0 { face.trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW)) } else { face };
          let button = face.show(ui);
-@@ -138,7 +155,7 @@ impl<'a> RibbonGroup<'a> {
+@@ -138,7 +159,7 @@ impl<'a> RibbonGroup<'a> {
                  |overrides| {
                      overrides.values.set(GroupLevel::Full);
                      overrides.values.set(ControlPlace::Ribbon);
@@ -75,7 +79,7 @@ index 62f2debcc..35320fc9c 100644
                  },
                  |ui| {
                      Row::new().show(ui, |ui, _| add(ui));
-@@ -203,9 +220,14 @@ impl RibbonRow<'_> {
+@@ -203,9 +224,14 @@ impl RibbonRow<'_> {
          let mut shown = None;
          let room = TitleRoom { line: self.title_line, launcher_side: self.launcher_side, icons: self.icons, launcher: self.launcher.clone() };
          // A scrolling fit offers the row the full level alone, so no group gives up its labels for room.
@@ -93,48 +97,47 @@ index 62f2debcc..35320fc9c 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,15 +237,27 @@ impl RibbonRow<'_> {
+@@ -215,7 +241,18 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
 -        levelled_unit(self.ui, id, levels, |ui, at| {
 +        // A one-line ribbon never loses a group: when the groups before this one and this one (as it measured the
 +        // last time it stood inline) do not fit the row's width, it shows as its collapsed button instead.
-+        // A group that did not lie wholly in the view the last time it stood inline shows as its button until the row
-+        // gets wider than it was then.
-+        let clip_key = id.with("clipped-at");
-+        let clipped_at = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(clip_key));
-+        let crowded = simple && group.inline && clipped_at.is_some_and(|w| view.width() <= w + 0.5);
-+        let mut drawn_inline = false;
-+        let mut clipped_now = false;
-+        let _ = (chevron, &mut drawn_inline);
++        // A one-line ribbon never loses a group: when the groups before this one and this one (as wide as it last
++        // stood inline) do not fit the window, it shows as its collapsed button instead.
++        let width_key = id.with("inline-width");
++        let used: f32 = self.groups.iter().map(|rect| rect.width()).sum();
++        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
++        let room = self.ui.ctx().content_rect().width() - 24.0;
++        let crowded = simple && group.inline && !group.pinned && known.is_some_and(|w| used + w + 2.0 * chevron > room);
++        let mut inline_drawn = false;
 +        let slot_id = if crowded { id.with("collapsed-slot") } else { id };
 +        levelled_unit(self.ui, slot_id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
              let (start, end) = if rtl { (body.max.x - extent, first.max.x) } else { (first.min.x, body.min.x + extent) };
-             let slots = (if start < view.min.x - 0.5 { chevron } else { 0.0 }, if end > view.max.x + 0.5 { chevron } else { 0.0 });
+@@ -223,7 +260,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
-+                clipped_now = true;
              }
 -            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
 +            let level = if simple { if group.inline && !crowded { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -237,6 +271,16 @@ impl RibbonRow<'_> {
+@@ -235,8 +272,16 @@ impl RibbonRow<'_> {
+                 },
+                 |ui| group.unit(ui, id, &mut add, level, &room),
              );
++            inline_drawn = simple && group.inline && !crowded;
              shown = Some(rect);
          });
-+        if simple && group.inline {
++        if inline_drawn && let Some(rect) = shown {
 +            let ctx = self.ui.ctx().clone();
-+            if !crowded && clipped_now {
-+                // Stood inline and did not fit: collapse from the next pass on.
-+                ctx.memory_mut(|m| m.data.insert_temp(clip_key, view.width()));
++            if (known.unwrap_or(0.0) - rect.width()).abs() > 0.5 {
++                ctx.memory_mut(|m| m.data.insert_temp(width_key, rect.width()));
 +                ctx.request_repaint();
-+            } else if !crowded && clipped_at.is_some() {
-+                ctx.memory_mut(|m| m.data.remove::<f32>(clip_key));
 +            }
 +        }
          if let Some(rect) = shown {

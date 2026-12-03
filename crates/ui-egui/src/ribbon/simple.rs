@@ -177,7 +177,7 @@ fn width_of(ctx: &egui::Context, i: usize) -> Option<f32> {
 }
 
 pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("quick-format", tl!("Home").to_string(), crate::icons::spec("fonts")).inline(), |ui| {
+    row.group(RibbonGroup::new("quick-format", tl!("Home").to_string(), crate::icons::spec("fonts")).inline().pinned(), |ui| {
         // Clusters that do not fit the window go, one after another from the end, into the "More Commands" menu.
         let avail = super::ribbon_width() - 220.0;
         let mut used = 0.0_f32;
