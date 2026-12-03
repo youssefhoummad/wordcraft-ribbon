@@ -75,7 +75,7 @@ index c769c926f..3a1a895e5 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..abaded7ee 100644
+index 62f2debcc..b815a33da 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -24,12 +24,17 @@ craft_ui::words! {
@@ -176,7 +176,7 @@ index 62f2debcc..abaded7ee 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,6 +246,50 @@ impl RibbonRow<'_> {
+@@ -215,6 +246,49 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -223,28 +223,28 @@ index 62f2debcc..abaded7ee 100644
 +            return self;
 +        }
 +        let mut inline_drawn = false;
-+        let mut hidden = false;
          levelled_unit(self.ui, id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
-@@ -222,8 +297,9 @@ impl RibbonRow<'_> {
-             let slots = (if start < view.min.x - 0.5 { chevron } else { 0.0 }, if end > view.max.x + 0.5 { chevron } else { 0.0 });
+@@ -223,7 +297,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
-+                hidden = true;
              }
 -            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
 +            let level = if simple { if group.inline { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -235,11 +311,45 @@ impl RibbonRow<'_> {
+@@ -235,11 +309,48 @@ impl RibbonRow<'_> {
                  },
                  |ui| group.unit(ui, id, &mut add, level, &room),
              );
 +            inline_drawn = simple;
              shown = Some(rect);
          });
++        // By the group's real place, with a chevron's room kept at the edge it grows toward (the slots the clip rule
++        // keeps depend on the last frame's extent, which this very group stretches).
++        let hidden = shown.is_some_and(|rect| if rtl { rect.min.x < view.min.x + chevron - 0.5 } else { rect.max.x > view.max.x - chevron + 0.5 });
 +        if simple && !group.pinned && hidden {
 +            let ctx = self.ui.ctx().clone();
 +            ctx.memory_mut(|m| m.data.insert_temp(hid_key, view.width()));
