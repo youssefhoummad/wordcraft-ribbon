@@ -116,7 +116,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
-    row.group(RibbonGroup::new("view.darkMode", tl!("Dark Mode").to_string(), IconId::new("darkMode").into()), |ui| {
+    row.group(RibbonGroup::new("view.darkMode", tl!("Dark Mode").to_string(), IconId::new("darkMode").into()).inline(), |ui| {
         Button::command(CommandRef::new("view.darkMode"))
             .label(tl!("Switch\nModes").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("darkMode"))
