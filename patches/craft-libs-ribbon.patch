@@ -14,7 +14,7 @@ index c769c926f..9941f06bd 100644
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..7b45222f4 100644
+index 62f2debcc..2494dfa57 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -42,14 +42,22 @@ pub struct RibbonGroup<'a> {
@@ -109,8 +109,8 @@ index 62f2debcc..7b45222f4 100644
 +        let width_key = id.with("inline-width");
 +        let used: f32 = self.groups.iter().map(|rect| rect.width()).sum();
 +        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
-+        let room = self.ui.ctx().content_rect().width() - 24.0;
-+        let crowded = simple && group.inline && !group.pinned && known.is_some_and(|w| used + w + 2.0 * chevron > room);
++        let window_room = self.ui.ctx().content_rect().width() - 24.0;
++        let crowded = simple && group.inline && !group.pinned && known.is_some_and(|w| used + w + 2.0 * chevron > window_room);
 +        let mut inline_drawn = false;
 +        let slot_id = if crowded { id.with("collapsed-slot") } else { id };
 +        levelled_unit(self.ui, slot_id, levels, |ui, at| {
