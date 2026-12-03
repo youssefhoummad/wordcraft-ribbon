@@ -25,7 +25,7 @@ impl Default for Runtime {
     fn default() -> Self {
         Self {
             #[cfg(not(target_arch = "wasm32"))]
-            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate),
+            updater: Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(fork_check()),
             #[cfg(not(target_arch = "wasm32"))]
             startup_check: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -45,7 +45,9 @@ impl WordApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
-        self.updates_rt.startup_check = on;
+        // This ribbon build never checks upstream: its builds come from the fork's releases.
+        let _ = on;
+        self.updates_rt.startup_check = false;
     }
 
     /// Turns the self-update off for the rest of this process: no update is offered, and Help ▸
@@ -97,6 +99,13 @@ impl WordApp {
 fn refused_check() -> craft::update::updater::CheckSource {
     let why = tl!("Updates are off in this window: WordCraft was started with another program's AppImage settings. Start WordCraft from its own menu entry to update it.")
         .to_string();
+    std::sync::Arc::new(move || Err(why.clone().into()))
+}
+
+/// This build's updates come from the ribbon fork's releases, never from upstream: a check finds nothing.
+#[cfg(not(target_arch = "wasm32"))]
+fn fork_check() -> craft::update::updater::CheckSource {
+    let why = "Automatic updates are off in this build. New builds come from the WordCraft ribbon releases.".to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
 }
 
