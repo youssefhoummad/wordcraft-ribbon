@@ -611,6 +611,11 @@ pub fn for_command(id: &str) -> IconSpec<'static> {
         Some((_, icon)) => Cow::Borrowed(icon),
         None => Cow::Owned(id.rsplit('.').next().unwrap_or(id).to_owned()),
     };
+    for plain in ["undo", "redo", "save", "print", "open"] {
+        if name == plain {
+            return spec(plain);
+        }
+    }
     // A text glyph is found by the plain name (`pilcrow`); the app's own SVG of a catalog name
     // (`wordcraft.pilcrow`) applies only to the SVG fallback.
     if let Some(icon) = glyphs::ICONS.iter().find(|icon| icon.0 == name) {

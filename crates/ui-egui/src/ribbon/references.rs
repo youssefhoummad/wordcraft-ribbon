@@ -186,7 +186,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 pub(super) fn zotero(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
     let big = |ui: &mut egui::Ui, key: &'static str, label: &'static str, id: &'static str| {
         Button::command(CommandRef::with_params(id, json!({})))
-            .label(crate::tl!(label))
+            .label(crate::tl!(label).to_string().replace('\n', " "))
             .icon(crate::icons::spec(key))
             .arrangement(Arrangement::Inline)
             .show(ui);

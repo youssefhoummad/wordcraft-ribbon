@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index c769c926f..9941f06bd 100644
+index c769c926f..3a1a895e5 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -346,7 +346,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
@@ -13,11 +13,90 @@ index c769c926f..9941f06bd 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
+@@ -359,10 +361,44 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+                     let row = Row::new().id(owner).scroll(scroll).fill_width().least_height(least + title_line).show(ui, |ui, _| {
+                         // The groups start a regular pad in from the row's start edge, as the old ribbon's did.
+                         craft_ui::layout::place_in_flow(ui, Vec2::new(start, 0.0));
+-                        let mut row =
+-                            RibbonRow { ui, base, groups: Vec::new(), title_line, launcher_side, icons, launcher: launcher.clone(), chevron, owner };
++                        let mut row = RibbonRow {
++                            ui,
++                            base,
++                            groups: Vec::new(),
++                            title_line,
++                            launcher_side,
++                            icons,
++                            launcher: launcher.clone(),
++                            chevron,
++                            owner,
++                            over: Vec::new(),
++                            spilled: false,
++                            popup: None,
++                        };
+                         body(&mut row, key);
+-                        row.groups
++                        let over = std::mem::take(&mut row.over);
++                        let groups = std::mem::take(&mut row.groups);
++                        if !over.is_empty() {
++                            // The groups past the room are shown by the popover, which runs the row's body again.
++                            group::overflow_button(ui, over, icons, &mut |ui, keys| {
++                                let mut again = RibbonRow {
++                                    ui,
++                                    base,
++                                    groups: Vec::new(),
++                                    title_line,
++                                    launcher_side,
++                                    icons,
++                                    launcher: launcher.clone(),
++                                    chevron,
++                                    owner,
++                                    over: Vec::new(),
++                                    spilled: false,
++                                    popup: Some(keys.to_vec()),
++                                };
++                                body(&mut again, key);
++                            });
++                        }
++                        groups
+                     });
+                     chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
+                 })
+@@ -460,6 +496,12 @@ pub struct RibbonRow<'a> {
+     chevron: f32,
+     /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
+     owner: Id,
++    /// The groups this pass had no room for, by key: the "..." button holds them.
++    over: Vec<u64>,
++    /// Whether a group has already gone to the "..." button, so every later one follows it, in order.
++    spilled: bool,
++    /// Set while the "..." popover runs the body again: the keys of the only groups to show.
++    popup: Option<Vec<u64>>,
+ }
+ 
+ /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..2494dfa57 100644
+index 62f2debcc..fd60c6bf0 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
-@@ -42,14 +42,22 @@ pub struct RibbonGroup<'a> {
+@@ -24,12 +24,17 @@ craft_ui::words! {
+     pub struct GroupWords {
+         /// The launcher name, qualified by its group's title.
+         launcher: template "ribbon.launcher" = "{title} settings";
++        /// The name of the button that holds the groups the row has no room for.
++        more: "ribbon.more" = "More";
+     }
+ }
+ 
+ /// The arrow of a collapsed group's button where the look sets menu arrows: the small filled triangle.
+ const COLLAPSED_ARROW: craft_ui::controls::disclosure::DisclosureGlyph = craft_ui::controls::disclosure::DisclosureGlyph::new(1.0);
+ 
++/// The room kept at a row's end for its "..." button.
++const OVERFLOW_RESERVE: f32 = 100.0;
++
+ /// The levels a group shows at, widest first: the order the row's levelled units report their widths in.
+ pub(super) const LEVELS: [GroupLevel; 3] = [GroupLevel::Full, GroupLevel::Compact, GroupLevel::Collapsed];
+ 
+@@ -42,14 +47,22 @@ pub struct RibbonGroup<'a> {
      title: Label,
      icon: IconSpec<'a>,
      launcher: Option<CommandRef>,
@@ -41,7 +120,7 @@ index 62f2debcc..2494dfa57 100644
      /// The command of the group's dialog launcher.
      pub fn launcher(mut self, command: impl Into<CommandRef>) -> Self {
          self.launcher = Some(command.into());
-@@ -61,6 +69,19 @@ impl<'a> RibbonGroup<'a> {
+@@ -61,6 +74,19 @@ impl<'a> RibbonGroup<'a> {
      /// line; the room between them fills. A group fills the line of the ribbon's row (`unit`), so every group's title
      /// sits at the foot of the row.
      fn open(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), room: &TitleRoom) {
@@ -61,7 +140,7 @@ index 62f2debcc..2494dfa57 100644
          let line = if room.line.is_finite() { room.line.max(0.0) } else { 0.0 };
          let side = match (self.launcher.is_some(), room.icons.untitled) {
              (false, _) => 0.0,
-@@ -128,7 +149,7 @@ impl<'a> RibbonGroup<'a> {
+@@ -128,7 +154,7 @@ impl<'a> RibbonGroup<'a> {
      /// One button with the group's icon and title; its popover holds the content at the full level. A press in a
      /// popup the content opens does not close the popover: the overlay family keeps it open.
      fn collapsed(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), icons: RibbonLook) {
@@ -70,7 +149,7 @@ index 62f2debcc..2494dfa57 100644
          // A look that sets menu arrows (`RibbonLook::arrow`) marks the collapsed group's button as the menu it opens.
          let face = if icons.arrow > 0 { face.trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW)) } else { face };
          let button = face.show(ui);
-@@ -138,7 +159,7 @@ impl<'a> RibbonGroup<'a> {
+@@ -138,7 +164,7 @@ impl<'a> RibbonGroup<'a> {
                  |overrides| {
                      overrides.values.set(GroupLevel::Full);
                      overrides.values.set(ControlPlace::Ribbon);
@@ -79,7 +158,7 @@ index 62f2debcc..2494dfa57 100644
                  },
                  |ui| {
                      Row::new().show(ui, |ui, _| add(ui));
-@@ -203,9 +224,14 @@ impl RibbonRow<'_> {
+@@ -203,9 +229,14 @@ impl RibbonRow<'_> {
          let mut shown = None;
          let room = TitleRoom { line: self.title_line, launcher_side: self.launcher_side, icons: self.icons, launcher: self.launcher.clone() };
          // A scrolling fit offers the row the full level alone, so no group gives up its labels for room.
@@ -97,40 +176,59 @@ index 62f2debcc..2494dfa57 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,7 +241,18 @@ impl RibbonRow<'_> {
+@@ -215,6 +246,38 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
--        levelled_unit(self.ui, id, levels, |ui, at| {
-+        // A one-line ribbon never loses a group: when the groups before this one and this one (as it measured the
-+        // last time it stood inline) do not fit the row's width, it shows as its collapsed button instead.
 +        // A one-line ribbon never loses a group: when the groups before this one and this one (as wide as it last
-+        // stood inline) do not fit the window, it shows as its collapsed button instead.
++        // stood) do not fit the window, it goes into the row's "..." button, in order, with every group after it.
 +        let width_key = id.with("inline-width");
 +        let used: f32 = self.groups.iter().map(|rect| rect.width()).sum();
 +        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
 +        let window_room = self.ui.ctx().content_rect().width() - 24.0;
-+        let crowded = simple && group.inline && !group.pinned && known.is_some_and(|w| used + w + 2.0 * chevron > window_room);
++        if simple && let Some(popup) = &self.popup {
++            // Inside the "..." popover: only the groups that did not fit, each at its simple level.
++            if !popup.contains(&group.key) {
++                return self;
++            }
++            let level = if group.inline { GroupLevel::Compact } else { GroupLevel::Collapsed };
++            let pid = id.with("popup");
++            let icons = self.icons;
++            with_env(
++                self.ui,
++                |overrides| {
++                    overrides.values.set(level);
++                    overrides.values.set(ControlPlace::Ribbon);
++                    overrides.values.set(icons);
++                },
++                |ui| group.unit(ui, pid, &mut add, level, &room),
++            );
++            return self;
++        }
++        let crowded = simple && !group.pinned && (self.spilled || known.is_some_and(|w| used + w + OVERFLOW_RESERVE > window_room));
++        if crowded {
++            self.spilled = true;
++            self.over.push(group.key);
++            return self;
++        }
 +        let mut inline_drawn = false;
-+        let slot_id = if crowded { id.with("collapsed-slot") } else { id };
-+        levelled_unit(self.ui, slot_id, levels, |ui, at| {
+         levelled_unit(self.ui, id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
-             let (start, end) = if rtl { (body.max.x - extent, first.max.x) } else { (first.min.x, body.min.x + extent) };
-@@ -223,7 +260,7 @@ impl RibbonRow<'_> {
+@@ -223,7 +286,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
              }
 -            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
-+            let level = if simple { if group.inline && !crowded { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
++            let level = if simple { if group.inline { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -235,8 +272,16 @@ impl RibbonRow<'_> {
+@@ -235,11 +298,40 @@ impl RibbonRow<'_> {
                  },
                  |ui| group.unit(ui, id, &mut add, level, &room),
              );
-+            inline_drawn = simple && group.inline && !crowded;
++            inline_drawn = simple;
              shown = Some(rect);
          });
 +        if inline_drawn && let Some(rect) = shown {
@@ -143,6 +241,43 @@ index 62f2debcc..2494dfa57 100644
          if let Some(rect) = shown {
              self.groups.push(rect);
          }
+         self
+     }
+ }
++
++/// The row's "..." button: a flat button with a down arrow that opens a popover holding the groups the row had no
++/// room for. `fill` shows those groups (`keys`) in the popover.
++pub(super) fn overflow_button(ui: &mut Ui, keys: Vec<u64>, icons: RibbonLook, fill: &mut dyn FnMut(&mut Ui, &[u64])) {
++    let title: Label = Env::of(ui).words::<GroupWords>().more.clone().into();
++    let face = Button::new("\u{2026}").arrangement(Arrangement::Inline).trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW));
++    let button = face.show(ui);
++    Popover::new(title, Bind::kept()).overlay(|overlay| overlay.opened_by(&button.response, Trigger::Click)).show(ui, |ui, _| {
++        with_env(
++            ui,
++            |overrides| {
++                overrides.values.set(GroupLevel::Full);
++                overrides.values.set(ControlPlace::Ribbon);
++                overrides.values.set(icons);
++            },
++            |ui| {
++                Row::new().show(ui, |ui, _| fill(ui, &keys));
++            },
++        );
++    });
++}
+diff --git a/crates/ui-canvas/src/canvas/scrollbars/mod.rs b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
+index b1c77548d..fe0522344 100644
+--- a/crates/ui-canvas/src/canvas/scrollbars/mod.rs
++++ b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
+@@ -60,7 +60,7 @@ const TIP: &str = "tip";
+ /// the document window's bars none.
+ fn bar_size(tokens: &UiTokens, document_chrome: bool) -> (f32, f32) {
+     let margin = if document_chrome { 0.0 } else { tokens.space.gap.tight };
+-    (tokens.size.icon.md, margin)
++    (12.0, margin)
+ }
+ 
+ /// The thumb part that `PartsCx::scroll` declares for the bar `bar`.
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
 index 43bd54073..300fb2b3e 100644
 --- a/crates/ui-contract/src/layout/body.rs

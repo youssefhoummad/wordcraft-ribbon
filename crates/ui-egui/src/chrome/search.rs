@@ -92,29 +92,32 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, compact: bool) -> egui::Rect 
     let name = tl!("Search commands and help").to_string();
     let commands: &WordApp = app;
     let ((rect, out, cache), _) = inspect::record(ui, crate::keytips::search_region(), |ui| {
-        let mut rect = None;
-        if compact {
+        // `compact`: a magnifier button in the bar's place that expands into the field where it stands when pressed.
+        if compact && !open {
             let button = IconButton::new(IconId::new("wordcraft.search")).label(name.clone()).tooltip(TooltipSpec::new(name.clone())).show(ui);
             if button.response.clicked() {
                 open = true;
             }
-            rect = Some(button.response.rect);
+            let env = Env::of(ui);
+            let view = env.view();
+            let cache = SearchCache::for_pass(kept, commands, &view);
+            return (button.response.rect, None, cache);
         }
         let env = Env::of(ui);
         let view = env.view();
         let cache = SearchCache::for_pass(kept, commands, &view);
         let out = CommandPalette::new(name.clone(), &cache.entries, &cache.index, Bind::bound(&mut open))
             .popup_min_width(SEARCH_POPUP_MIN_WIDTH)
-            .face(if compact { PaletteFace::Dialog } else { PaletteFace::InPlace })
+            .face(PaletteFace::InPlace)
             .placeholder(Label::from(name.clone()))
             .suggested((Label::from(tl!("Suggested").to_string()), suggested))
             .fallback(WordTemplate::new(tl!("Find “{text}” in the document")))
             .show(ui);
-        (rect.unwrap_or(out.response.rect), out, cache)
+        (out.response.rect, Some(out), cache)
     });
     app.search_cache = Some(cache);
     app.chrome.search = open;
-    if let Some(text) = out.fallback {
+    if let Some(text) = out.and_then(|out| out.fallback) {
         crate::dialogs::find_in_navigation_pane(app, ui.ctx(), &text);
     }
     rect

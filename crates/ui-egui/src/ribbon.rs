@@ -196,6 +196,22 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
                 custom_groups(row, app, &e.groups);
             }
         });
+    // A subtle shadow under the ribbon's foot, over the page below it, as Word's ribbon casts.
+    {
+        let bottom = ui.min_rect().max.y;
+        let x = ui.max_rect().x_range();
+        let (height, alpha) = (5.0, if ui.visuals().dark_mode { 60 } else { 28 });
+        let mut mesh = egui::Mesh::default();
+        let (top, clear) = (egui::Color32::from_black_alpha(alpha), egui::Color32::from_black_alpha(0));
+        for (y, color) in [(bottom, top), (bottom + height, clear)] {
+            mesh.colored_vertex(egui::pos2(*x.start(), y), color);
+            mesh.colored_vertex(egui::pos2(*x.end(), y), color);
+        }
+        mesh.add_triangle(0, 1, 2);
+        mesh.add_triangle(1, 3, 2);
+        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("ribbon-shadow"));
+        ui.ctx().layer_painter(layer).add(egui::Shape::mesh(mesh));
+    }
     if collapsed != app.ui.ribbon_collapsed {
         let _ = app.run("ui.collapseRibbon", json!({}));
     }
