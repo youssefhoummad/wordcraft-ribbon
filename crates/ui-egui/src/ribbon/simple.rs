@@ -89,6 +89,15 @@ fn section(ui: &mut egui::Ui, app: &mut WordApp, i: usize) {
             .selected(lists.numbering)
             .tooltip(tl!("Numbering").to_string())
             .show(ui);
+            // Multilevel List right beside them, as a split button of its own.
+            SplitButton::<String>::command(
+                CommandRef::with_params("para.multilevel", json!({})),
+                SplitMenu::Body(Box::new(|ui, _| classic::multilevel_menu(ui))),
+            )
+            .icon(IconId::new("multilevel"))
+            .selected(lists.multilevel)
+            .tooltip(tl!("Multilevel List").to_string())
+            .show(ui);
             for (name, label, id) in [("outdent", "Decrease Indent", "para.outdent"), ("indent", "Increase Indent", "para.indent")] {
                 IconButton::command(crate::icons::spec(name), CommandRef::new(id)).label(tl!(label).to_string()).tooltip(tl!(label).to_string()).show(ui);
             }
@@ -211,7 +220,6 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
             }
             Divider::horizontal().show(ui);
-            Menu::submenu_row(ui, tl!("Multilevel List").to_string(), |ui, _| classic::multilevel_menu(ui));
             for (label, id) in [
                 ("Sort", "para.sort"),
                 ("Show/Hide ¶", "view.marks"),
