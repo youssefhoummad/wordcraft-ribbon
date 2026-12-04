@@ -66,8 +66,13 @@ fn section(ui: &mut egui::Ui, app: &mut WordApp, i: usize) {
             crate::colors::highlight_split(ui, app, tl!("Text Highlight Color"));
             crate::colors::font_color_split(ui, app, tl!("Font Color"), crate::colors::Target::cmd("format.color").remember(crate::colors::Remember::FontColor));
             // Borders: its own button beside the font colour.
-            let face = Button::new(tl!("Borders").to_string()).icon(crate::icons::spec("borders")).tooltip(tl!("Borders").to_string());
-            menu_button(ui, face, tl!("Borders").to_string(), None, |ui, _| classic::borders_menu(ui));
+            SplitButton::<String>::command(
+                CommandRef::new("para.borders"),
+                SplitMenu::Body(Box::new(|ui, _| classic::borders_menu(ui))),
+            )
+            .icon(crate::icons::spec("borders"))
+            .tooltip(tl!("Borders").to_string())
+            .show(ui);
         }
         4 => {
             // Bullets and Numbering as split buttons: the face toggles, the arrow changes the list's look.
