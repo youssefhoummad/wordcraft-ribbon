@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      WORDCRAFT_VERSION: 0.20.0-ribbon.1
+      WORDCRAFT_VERSION: 0.20.0-ribbon.2
     steps:
       - uses: actions/checkout@v4
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
@@ -44,19 +44,19 @@ jobs:
           Copy-Item LICENSE-MIT,LICENSE-APACHE,NOTICE,ATTRIBUTION.md dist/WordCraft-ribbon-trial/
           Copy-Item crates/ui-egui/icons/microsoft/LICENSE dist/WordCraft-ribbon-trial/Microsoft-Fluent-LICENSE.txt
           @"
-          WordCraft 0.20.0-ribbon.1 trial, Windows x64
+          WordCraft 0.20.0-ribbon.2 trial, Windows x64
           Source commit: $env:GITHUB_SHA
           Extract the entire folder, then open wordcraft.exe.
           This is an unsigned custom build, not a Microsoft product.
           Built on upstream WordCraft v0.20.0 (72798d3d, 2026-12-04). Includes original Microsoft Fluent SVGs, single-row Home controls and ungrouped tab options.
           Exact parity with current Word for the web is NOT verified.
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
-          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip
-          Get-FileHash dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.20.0-ribbon.2-windows-x64.zip
+          Get-FileHash dist/WordCraft-0.20.0-ribbon.2-windows-x64.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip
+          path: dist/WordCraft-0.20.0-ribbon.2-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
         continue-on-error: true
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-11 dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.20.0-ribbon.1 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft v0.20.0 (72798d3d) with the one-line ribbon. Source commit: $GITHUB_SHA. Unsigned custom build; extract the ZIP and run wordcraft.exe."
+          gh release create ribbon-trial-12 dist/WordCraft-0.20.0-ribbon.2-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.20.0-ribbon.2 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft v0.20.0 (72798d3d) with the one-line ribbon. Changes since ribbon.1: Table Design and Table Layout in the one-line look, ribbon shadow no longer covers open menus, View theme in one button, Multilevel List beside Bullets and Numbering, right-click Add to Quick Access Toolbar works on split-arrow buttons (Home Borders is now a split button, its face opens Borders and Shading). Source commit: $GITHUB_SHA. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows
