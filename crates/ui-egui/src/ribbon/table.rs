@@ -96,20 +96,24 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let _ = crate::colors::shading_split(ui, app, tl!("Shading").to_string(), Target::cmd("table.shading").remember(Remember::Shading));
     });
     row.group(RibbonGroup::new("borders", tl!("Borders").to_string(), IconId::new("borders").into()).inline(), |ui| {
-        for (label, kind) in [
-            ("All Borders", "all"),
-            ("Outside Borders", "outside"),
-            ("Inside Borders", "inside"),
-            ("No Border", "none"),
-            ("Top Border", "top"),
-            ("Bottom Border", "bottom"),
-        ] {
-            Button::command(CommandRef::with_params("table.borders", json!({"kind": kind})))
-                .label(tl!(label).to_string())
-                .icon(IconId::new("borders"))
-                .arrangement(Arrangement::Inline)
-                .show(ui);
-        }
+        let _ = menu_button(
+            ui,
+            Button::new(tl!("Borders").to_string()).icon(IconId::new("borders")).arrangement(Arrangement::Inline),
+            tl!("Borders").to_string(),
+            None,
+            |ui, _| {
+                for (label, kind) in [
+                    ("All Borders", "all"),
+                    ("Outside Borders", "outside"),
+                    ("Inside Borders", "inside"),
+                    ("No Border", "none"),
+                    ("Top Border", "top"),
+                    ("Bottom Border", "bottom"),
+                ] {
+                    MenuItem::command(CommandRef::with_params("table.borders", json!({"kind": kind}))).label(tl!(label).to_string()).show(ui);
+                }
+            },
+        );
         Button::command(CommandRef::new("table.borderPainter"))
             .label(tl!("Border\nPainter").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("borderPainter"))
