@@ -38,6 +38,13 @@ pub(crate) fn menu_button(
         face = face.tooltip(TooltipSpec::new(hint.clone()).disabled_text(hint));
     }
     let opener = face.trailing_icon(IconSpec::glyph(&MENU_ARROW)).enabled(enabled).show(ui);
+    // A right click on a drop-down button names its command for the ribbon's context menu (Add to Quick Access Toolbar):
+    // the button has no bound command of its own, so the request alone carries none (`qat_target`).
+    if let Some(id) = about.filter(|id| !id.is_empty())
+        && opener.response.secondary_clicked()
+    {
+        ui.ctx().data_mut(|d| d.insert_temp(super::context_menu::qat_target_id(), id.to_string()));
+    }
     if !ui.is_sizing_pass() {
         crate::keytips::note_menu_button(ui.ctx(), opener.response.id, about.filter(|id| !id.is_empty()));
     }

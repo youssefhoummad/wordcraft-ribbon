@@ -30,6 +30,15 @@ time.sleep(2)
 for tab in ["Home", "Insert", "Design", "Layout", "References", "Mailings", "Review", "View", "Draw"]:
     call("ui.tab", {"tab": tab})
     shot(tab.lower())
+# Right-click on buttons with arrows: the context menu must offer Add to Quick Access Toolbar.
+call("ui.tab", {"tab": "Home"})
+time.sleep(1)
+for name, x, y in [("bullets-face", 809, 82), ("bullets-arrow", 788, 82), ("multilevel-arrow", 705, 82), ("borders-arrow", 886, 82), ("borders-face", 865, 82)]:
+    call("ui.click", {"x": x, "y": y, "coordinates": "screen", "button": "right"})
+    time.sleep(1)
+    shot(f"rightclick-{name}")
+    call("ui.key", {"key": "Escape"})
+    time.sleep(1)
 # A table: the caret lands in it, which brings Table Design and Table Layout.
 call("insert.table", {"rows": 3, "cols": 3})
 time.sleep(1)
@@ -48,7 +57,7 @@ time.sleep(2)
 # A dropdown open from the table tab: the ribbon's shadow must not cross over it.
 call("ui.tab", {"tab": "Table Layout"})
 time.sleep(1)
-for n, y in enumerate((100, 112, 124)):
+for n, y in enumerate((84, 90)):
     call("ui.click", {"x": 1545, "y": y, "coordinates": "screen"})
     time.sleep(1)
     shot(f"dropdown-table-layout-{n}")

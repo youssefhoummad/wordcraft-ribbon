@@ -10,6 +10,11 @@ use serde_json::{Value, json};
 
 use crate::WordApp;
 
+/// Where a right-clicked drop-down button leaves the command it stands for, for the ribbon's context menu.
+pub(crate) fn qat_target_id() -> egui::Id {
+    egui::Id::new("ribbon-qat-target")
+}
+
 /// One row bound to the command `id` run with `params`, labelled `label`.
 fn row(ui: &mut Ui, label: &str, id: &str, params: Value) {
     MenuItem::command(CommandRef::with_params(id, params)).label(label.to_string()).show(ui);
@@ -19,8 +24,9 @@ fn row(ui: &mut Ui, label: &str, id: &str, params: Value) {
 /// customize rows (#379). `qat` holds the toolbar's command ids and `qat_shown` whether the toolbar is visible. A
 /// request with no command gets the customize rows alone.
 pub(crate) fn rows(ui: &mut Ui, req: &RibbonMenuRequest, qat: &[String], qat_shown: bool) {
-    if let Some(command) = &req.command {
-        let id = command.id.as_str();
+    // A drop-down button has no bound command; its own right click left the command it stands for (`menu_button`).
+    let named: Option<String> = req.command.as_ref().map(|c| c.id.as_str().to_string()).or_else(|| ui.ctx().data(|d| d.get_temp::<String>(qat_target_id())));
+    if let Some(id) = named.as_deref() {
         if qat.iter().any(|q| q == id) {
             row(ui, tl!("Remove from Quick Access Toolbar"), "tools.customizeRibbon", json!({"qatRemove": id}));
         } else {

@@ -91,6 +91,10 @@ pub(crate) fn ribbon_width() -> f32 {
 /// Outlining tabs and showing the available tab strip. The output carries the record of the ribbon's
 /// controls for the keytips.
 pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
+    // A new right click starts without the last drop-down's command; the drop-down under the pointer sets it again.
+    if ui.ctx().input(|i| i.pointer.button_released(egui::PointerButton::Secondary)) {
+        ui.ctx().data_mut(|d| d.remove::<String>(context_menu::qat_target_id()));
+    }
     RIBBON_WIDTH.store(ui.available_width().to_bits(), std::sync::atomic::Ordering::Relaxed);
     if app.session.view.read_mode {
         reading_toolbar(app, ui);
