@@ -10,21 +10,21 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      WORDCRAFT_VERSION: 0.19.1-ribbon.10
+      WORDCRAFT_VERSION: 0.20.0-ribbon.1
     steps:
       - uses: actions/checkout@v4
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
         shell: bash
         run: |
           git clone https://github.com/storytold/craft-libs ../craft-libs
-          git -C ../craft-libs checkout d73e274a01408ef433a291a667e6014937d72165
+          git -C ../craft-libs checkout 5299d8d97dc04648dff735d1bd6f60bd18f10b35
           git -C ../craft-libs apply "$GITHUB_WORKSPACE/patches/craft-libs-ribbon.patch"
           cat patches/cargo-patch.toml >> Cargo.toml
       - name: Embed translations and fonts (including Arabic)
         shell: bash
         run: |
           git clone https://github.com/storytold/craft-i18n craft-i18n
-          git -C craft-i18n checkout e56d26244bbac099bfd42e23fb12f78a4be418a7
+          git -C craft-i18n checkout 217f4130d7d3dbb21a160f23f6b0021918906cc0
           git clone https://github.com/storytold/craft-fonts craft-fonts
           git -C craft-fonts checkout b076417b5880bd4154bd22f00695b1d28c6bea83
           # Trial 6: leave out the Japanese, Chinese and Korean fonts (about 43 MB); Arabic, Latin, Hebrew and the rest stay.
@@ -44,19 +44,19 @@ jobs:
           Copy-Item LICENSE-MIT,LICENSE-APACHE,NOTICE,ATTRIBUTION.md dist/WordCraft-ribbon-trial/
           Copy-Item crates/ui-egui/icons/microsoft/LICENSE dist/WordCraft-ribbon-trial/Microsoft-Fluent-LICENSE.txt
           @"
-          WordCraft 0.19.1-ribbon.10 trial, Windows x64
+          WordCraft 0.20.0-ribbon.1 trial, Windows x64
           Source commit: $env:GITHUB_SHA
           Extract the entire folder, then open wordcraft.exe.
           This is an unsigned custom build, not a Microsoft product.
           Built on upstream WordCraft main 647e7261 (2026-12-02). Includes original Microsoft Fluent SVGs, single-row Home controls and ungrouped tab options.
           Exact parity with current Word for the web is NOT verified.
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
-          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip
-          Get-FileHash dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip
+          Get-FileHash dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip
+          path: dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
         continue-on-error: true
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-10 dist/WordCraft-0.19.1-ribbon.10-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.10 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02), on top of trial 9 (which is on main). Source commit: $GITHUB_SHA. Round 9: on every tab except Home, a narrow window now moves the groups that do not fit into the \"...\" button (before, the left-side groups, such as Layout's Arrange, vanished with no button); View Gridlines is an icon button; Dark Mode shows a sun (Light), a moon (Dark), and a half-black half-white page icon for Switch Modes; the Clear Formatting button in the Quick Access bar uses a larger icon. NOT verified: the Windows title bar, the Quick Access Clear Formatting size (CI cannot show it), and Windows rendering in general (checked only in Linux CI Arabic screenshots). Known leftovers: at 1100 px wide the \"...\" button on Review touches the window edge by a few pixels, and Layout Page Setup is wider than a 760 px window inside the \"...\" list. Unsigned custom build; extract the ZIP and run wordcraft.exe."
+          gh release create ribbon-trial-11 dist/WordCraft-0.20.0-ribbon.1-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.20.0-ribbon.1 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02), on top of trial 9 (which is on main). Source commit: $GITHUB_SHA. Round 9: on every tab except Home, a narrow window now moves the groups that do not fit into the \"...\" button (before, the left-side groups, such as Layout's Arrange, vanished with no button); View Gridlines is an icon button; Dark Mode shows a sun (Light), a moon (Dark), and a half-black half-white page icon for Switch Modes; the Clear Formatting button in the Quick Access bar uses a larger icon. NOT verified: the Windows title bar, the Quick Access Clear Formatting size (CI cannot show it), and Windows rendering in general (checked only in Linux CI Arabic screenshots). Known leftovers: at 1100 px wide the \"...\" button on Review touches the window edge by a few pixels, and Layout Page Setup is wider than a 760 px window inside the \"...\" list. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows
