@@ -8,7 +8,7 @@ use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
 use craft::ui::pickers::Select;
 
-use super::common::labelled;
+use super::common::{labelled, menu_button};
 use super::{Ui, WordApp, json};
 
 /// The View tab's Views, Immersive, Page Movement, Show, Zoom, Dark Mode, Window, Macros and Templates
@@ -122,17 +122,21 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("pageHalf"))
             .arrangement(Arrangement::Inline)
             .show(ui);
-        // The interface theme's choices stand in the group, not behind a drop-down.
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        // The interface theme's three choices (system, light, dark) in one drop-down; its face shows the current one.
+        let icon_of = |a: crate::theme::Appearance| {
+            IconId::new(match a {
+                crate::theme::Appearance::Light => "sun",
+                crate::theme::Appearance::Dark => "darkMode",
+                crate::theme::Appearance::System => "interfaceTheme",
+            })
+        };
+        let current = app.ui.theme;
+        let face = Button::new(tl!(current.label()).to_string()).icon(icon_of(current)).arrangement(Arrangement::Inline);
+        menu_button(ui, face, tl!(current.label()).to_string(), None, |ui, _| {
             for a in crate::theme::Appearance::ALL {
-                ToggleButton::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
+                MenuItem::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
                     .label(tl!(a.label()).to_string())
-                    .icon(IconId::new(match a {
-                        crate::theme::Appearance::Light => "sun",
-                        crate::theme::Appearance::Dark => "darkMode",
-                        crate::theme::Appearance::System => "interfaceTheme",
-                    }))
-                    .selected(app.ui.theme == a)
+                    .radio_mark(current == a)
                     .show(ui);
             }
         });
