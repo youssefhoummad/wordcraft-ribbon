@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index c769c926f..3a1a895e5 100644
+index 0dc77e840..e0c6f99ad 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -346,7 +346,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
@@ -13,55 +13,43 @@ index c769c926f..3a1a895e5 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -359,10 +361,44 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
-                     let row = Row::new().id(owner).scroll(scroll).fill_width().least_height(least + title_line).show(ui, |ui, _| {
-                         // The groups start a regular pad in from the row's start edge, as the old ribbon's did.
-                         craft_ui::layout::place_in_flow(ui, Vec2::new(start, 0.0));
--                        let mut row =
--                            RibbonRow { ui, base, groups: Vec::new(), title_line, launcher_side, icons, launcher: launcher.clone(), chevron, owner };
-+                        let mut row = RibbonRow {
-+                            ui,
-+                            base,
-+                            groups: Vec::new(),
-+                            title_line,
-+                            launcher_side,
-+                            icons,
-+                            launcher: launcher.clone(),
-+                            chevron,
-+                            owner,
-+                            over: Vec::new(),
-+                            spilled: false,
-+                            popup: None,
-+                        };
-                         body(&mut row, key);
--                        row.groups
-+                        let over = std::mem::take(&mut row.over);
-+                        let groups = std::mem::take(&mut row.groups);
-+                        if !over.is_empty() {
-+                            // The groups past the room are shown by the popover, which runs the row's body again.
-+                            group::overflow_button(ui, over, icons, &mut |ui, keys| {
-+                                let mut again = RibbonRow {
-+                                    ui,
-+                                    base,
-+                                    groups: Vec::new(),
-+                                    title_line,
-+                                    launcher_side,
-+                                    icons,
-+                                    launcher: launcher.clone(),
-+                                    chevron,
-+                                    owner,
-+                                    over: Vec::new(),
-+                                    spilled: false,
-+                                    popup: Some(keys.to_vec()),
-+                                };
-+                                body(&mut again, key);
-+                            });
-+                        }
-+                        groups
-                     });
+@@ -374,9 +376,34 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+                                 launcher: launcher.clone(),
+                                 chevron,
+                                 owner,
++                                over: Vec::new(),
++                                spilled: false,
++                                popup: None,
+                             };
+                             body(&mut row, key);
+-                            row.groups
++                            let over = std::mem::take(&mut row.over);
++                            let groups = std::mem::take(&mut row.groups);
++                            if !over.is_empty() {
++                                // The groups past the room are shown by the popover, which runs the row's body again.
++                                group::overflow_button(ui, over, icons, &mut |ui, keys| {
++                                    let mut again = RibbonRow {
++                                        ui,
++                                        base,
++                                        groups: Vec::new(),
++                                        title_line,
++                                        launcher_side,
++                                        icons,
++                                        launcher: launcher.clone(),
++                                        chevron,
++                                        owner,
++                                        over: Vec::new(),
++                                        spilled: false,
++                                        popup: Some(keys.to_vec()),
++                                    };
++                                    body(&mut again, key);
++                                });
++                            }
++                            groups
+                         });
                      chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
                  })
-@@ -460,6 +496,12 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +501,12 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -266,7 +254,7 @@ index 62f2debcc..fd60c6bf0 100644
 +    });
 +}
 diff --git a/crates/ui-canvas/src/canvas/scrollbars/mod.rs b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
-index b1c77548d..9844a1515 100644
+index 61dc6fa6c..91557942a 100644
 --- a/crates/ui-canvas/src/canvas/scrollbars/mod.rs
 +++ b/crates/ui-canvas/src/canvas/scrollbars/mod.rs
 @@ -60,7 +60,7 @@ const TIP: &str = "tip";
@@ -277,12 +265,12 @@ index b1c77548d..9844a1515 100644
 +    (10.0, margin)
  }
  
- /// The thumb part that `PartsCx::scroll` declares for the bar `bar`.
+ /// Whether `part` is one of the bars' own parts (a track, its thumb or arrows, or the corner).
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
-index 43bd54073..300fb2b3e 100644
+index cf447db86..f278a7026 100644
 --- a/crates/ui-contract/src/layout/body.rs
 +++ b/crates/ui-contract/src/layout/body.rs
-@@ -2059,6 +2059,9 @@ pub(crate) fn run_body_measured<R>(
+@@ -2071,6 +2071,9 @@ pub(crate) fn run_body_measured<R>(
      mut body: impl FnMut(&mut Ui) -> R,
  ) -> (R, Option<f32>) {
      let BodyLine { shared, least } = line;
@@ -292,7 +280,7 @@ index 43bd54073..300fb2b3e 100644
      let rtl = env.direction.is_rtl();
      let ctx = ui.ctx().clone();
      let sizing = measure::active(&ctx);
-@@ -2089,6 +2092,16 @@ pub(crate) fn run_body_measured<R>(
+@@ -2101,6 +2104,16 @@ pub(crate) fn run_body_measured<R>(
      }
  }
  
@@ -310,10 +298,10 @@ index 43bd54073..300fb2b3e 100644
  #[derive(Clone, Copy)]
  struct RowIn {
 diff --git a/crates/ui-contract/src/layout/mod.rs b/crates/ui-contract/src/layout/mod.rs
-index f9efd4bfe..f96b5ff60 100644
+index 01aa87663..6724930af 100644
 --- a/crates/ui-contract/src/layout/mod.rs
 +++ b/crates/ui-contract/src/layout/mod.rs
-@@ -7,7 +7,7 @@ mod label;
+@@ -8,7 +8,7 @@ mod label;
  mod slot;
  
  pub use arrange::{Placed, arrange};
@@ -323,7 +311,7 @@ index f9efd4bfe..f96b5ff60 100644
  #[doc(hidden)]
  pub use column_group::ambient_width;
 diff --git a/crates/ui-contract/src/runtime/env.rs b/crates/ui-contract/src/runtime/env.rs
-index caa9685b9..6a6221b55 100644
+index 149d6daac..c242104c5 100644
 --- a/crates/ui-contract/src/runtime/env.rs
 +++ b/crates/ui-contract/src/runtime/env.rs
 @@ -490,6 +490,7 @@ impl Scoped {
@@ -335,7 +323,7 @@ index caa9685b9..6a6221b55 100644
  
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
 diff --git a/crates/ui-contract/src/style/paint.rs b/crates/ui-contract/src/style/paint.rs
-index 213b7234f..1d3179249 100644
+index 2f20404b0..ee1b05471 100644
 --- a/crates/ui-contract/src/style/paint.rs
 +++ b/crates/ui-contract/src/style/paint.rs
 @@ -234,7 +234,7 @@ pub(crate) fn scroll_bar_look_of(tokens: &UiTokens, kind: ScrollBarKind) -> Scro
@@ -348,10 +336,10 @@ index 213b7234f..1d3179249 100644
      let (track, rest) = match kind {
          ScrollBarKind::Floating => (Stateful::new(clear).off(craft_theme::States::new(clear, hover, hover, clear)), thin),
 diff --git a/crates/ui-widgets/src/buttons/button.rs b/crates/ui-widgets/src/buttons/button.rs
-index 19f7fd0fa..c104a69d7 100644
+index e4c6346f4..4903b910b 100644
 --- a/crates/ui-widgets/src/buttons/button.rs
 +++ b/crates/ui-widgets/src/buttons/button.rs
-@@ -358,7 +358,7 @@ impl Component for Button<'_> {
+@@ -378,7 +378,7 @@ impl Component for Button<'_> {
          if cx.env::<super::ControlPlace>() == super::ControlPlace::SideMenu && key.arrangement == Arrangement::Inline {
              let pad = &cx.tokens.space.pad;
              style.text.role = TypeRole::BodyLarge;
