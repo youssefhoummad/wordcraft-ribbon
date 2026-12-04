@@ -332,6 +332,7 @@ pub(crate) fn table_styles(ui: &mut Ui, app: &mut WordApp) {
     };
     if let Some(style) = out.and_then(|out| out.picked) {
         let _ = app.run("table.style", json!({"style": style}));
+        craft::ui::runtime::overlay::close_popups(ui.ctx());
     }
 }
 

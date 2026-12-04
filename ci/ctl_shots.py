@@ -36,6 +36,15 @@ time.sleep(1)
 for tab in ["Table Design", "Table Layout"]:
     call("ui.tab", {"tab": tab})
     shot(tab.lower().replace(" ", "-"))
+# The table tabs narrow: whole groups in one row, the rest behind "...".
+for width in (1280, 1100, 760):
+    call("ui.resize", {"width": width, "height": 900})
+    time.sleep(2)
+    for tab in ["Table Design", "Table Layout"]:
+        call("ui.tab", {"tab": tab})
+        shot(f"tablenarrow{width}-" + tab.lower().replace(" ", "-"))
+call("ui.resize", {"width": 1600, "height": 900})
+time.sleep(2)
 # A shape, selected on insert: Shape Format.
 call("insert.shape", {"kind": "ellipse", "width": 120, "height": 80})
 time.sleep(1)

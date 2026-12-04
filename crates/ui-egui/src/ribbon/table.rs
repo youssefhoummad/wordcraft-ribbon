@@ -1,13 +1,11 @@
-use craft::behavior::{ColumnWidth, IconId};
+use craft::behavior::IconId;
 use craft::keymap::CommandRef;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::theme::ControlSize;
-use craft::ui::buttons::{Arrangement, Button, IconButton, ToggleButton};
+use craft::ui::buttons::{Arrangement, Button, ToggleButton};
 use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::Text;
-use craft::ui::layout::{GridFit, empty_cell};
-use craft::ui::layout_components::{Grid, Row, Stack};
 use craft::ui::menu::MenuItem;
 use craft::ui::style::TypeRole;
 use craft::ui::text::NumberField;
@@ -21,10 +19,11 @@ use crate::undo_marks::apply_edits;
 /// The row height and column width a Cell Size field accepts, in points (0.02 to 22 inches).
 const CELL_SIZE_RANGE: std::ops::RangeInclusive<f64> = 1.44..=1584.0;
 
-/// Two checkbox columns separated by two empty gutter cells: `Grid::gap` sets both axes, so the
-/// empty gutter widens the column gap to `3 * Gap::Tight` (at least `Gap::Stack`) while keeping
-/// rows `Gap::Tight` apart inside the ribbon group.
-const TABLE_STYLE_OPTION_COLUMNS: [ColumnWidth; 4] = [ColumnWidth::Content; 4];
+/// Runs `add` in the group's own row: the one-line ribbon lays a group's buttons side by side, so what the classic
+/// ribbon stacked in a column stands in the row.
+fn flat<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    add(ui)
+}
 
 pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let look = app.session.sel.focus.path.cell().and_then(|(tp, _, _)| app.session.doc.table(app.session.sel.focus.story, &tp).map(|t| t.props.look));
@@ -39,18 +38,12 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             ("Banded Columns", "bandedColumns", l.banded_columns),
         ];
         row.group(RibbonGroup::new("tableStyleOptions", tl!("Table Style Options").to_string(), IconId::new("tableStyleOptions").into()).inline(), |ui| {
-            Grid::new(&TABLE_STYLE_OPTION_COLUMNS).fit(GridFit::Fixed).gap(Gap::Tight).show(ui, |ui, _| {
-                for (index, (label, key, value)) in options.into_iter().enumerate() {
-                    if index % 2 == 1 {
-                        empty_cell(ui);
-                        empty_cell(ui);
-                    }
-                    let out = Checkbox::new(Bind::given(value)).label(tl!(label).to_string()).show(ui);
-                    apply_edits(app, out.events, |app, v| {
-                        let _ = app.run("table.look", json!({ key: v }));
-                    });
-                }
-            });
+            for (label, key, value) in options {
+                let out = Checkbox::new(Bind::given(value)).label(tl!(label).to_string()).show(ui);
+                apply_edits(app, out.events, |app, v| {
+                    let _ = app.run("table.look", json!({ key: v }));
+                });
+            }
         });
     }
     let current = look.and_then(|_| {
@@ -67,11 +60,20 @@ pub(super) fn table_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // Built-in table styles can't be deleted.
     let can_delete = current == Some(false);
     row.group(RibbonGroup::new("tableStyles", tl!("Table Styles").to_string(), IconId::new("tableStyles").into()).inline(), |ui| {
-        super::galleries::table_styles(ui, app);
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        // The table-style previews stand in a drop-down, as Design's style sets: a gallery would make the tab tall.
+        let gallery_name: String =
+            if crate::i18n::current().code().starts_with("ar") { "أنماط الجدول".to_string() } else { tl!("Table Styles").to_string() };
+        menu_button(
+            ui,
+            Button::new(gallery_name.clone()).icon(crate::icons::spec("styles")).tooltip(gallery_name.clone()).arrangement(Arrangement::Inline),
+            gallery_name,
+            None,
+            |ui, _| super::galleries::table_styles(ui, app),
+        );
+        flat(ui, |ui| {
             let _ = menu_button(
                 ui,
-                Button::new(tl!("Styles").to_string()).icon(crate::icons::spec("styles")),
+                Button::new(tl!("Styles").to_string()).icon(crate::icons::spec("styles")).arrangement(Arrangement::Inline),
                 tl!("Styles").to_string(),
                 Some("table.style"),
                 |ui, _| {
@@ -151,7 +153,7 @@ fn cell_size_boxes(ui: &mut Ui, app: &mut WordApp) {
     // As the old ribbon and Layout › Paragraph: a visible label beside each field, two decimals ("0.20"). The fields are
     // as tall as the small buttons, so their rows line up with Distribute Rows and Distribute Columns beside them.
     let caption = |label: &'static str| Text::new(tl!(label)).role(TypeRole::Caption);
-    Grid::new(&[ColumnWidth::Content; 2]).gap(Gap::Tight).show(ui, |ui, _| {
+    flat(ui, |ui| {
         caption("Height:").show(ui);
         let field = NumberField::length(tl!("Height:").to_string(), Bind::given(Some(f64::from(h0))), height_units).range(CELL_SIZE_RANGE);
         let out = field.fixed_decimals(2).size(ControlSize::Md).show(ui);
@@ -173,10 +175,10 @@ fn cell_size_boxes(ui: &mut Ui, app: &mut WordApp) {
 
 pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("table", tl!("Table").to_string(), IconId::new("table").into()).inline(), |ui| {
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        flat(ui, |ui| {
             let _ = menu_button(
                 ui,
-                Button::new(tl!("Select").to_string()).icon(IconId::new("selectTable")),
+                Button::new(tl!("Select").to_string()).icon(IconId::new("selectTable")).arrangement(Arrangement::Inline),
                 tl!("Select").to_string(),
                 Some("table.selectTable"),
                 |ui, _| {
@@ -194,8 +196,8 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .label(tl!("View Gridlines").to_string())
                 .icon(IconId::new("gridlines"))
                 .selected(app.session.view.table_gridlines)
-                .show(ui);
-            Button::command(CommandRef::new("table.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")).show(ui);
+                .arrangement(Arrangement::Inline).show(ui);
+            Button::command(CommandRef::new("table.properties")).label(tl!("Properties").to_string()).icon(IconId::new("properties")).arrangement(Arrangement::Inline).show(ui);
         });
     });
     row.group(RibbonGroup::new("draw", tl!("Draw").to_string(), IconId::new("drawTable").into()).inline(), |ui| {
@@ -226,20 +228,20 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("insertAbove"))
             .arrangement(Arrangement::Inline)
             .show(ui);
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.insertRowBelow")).label(tl!("Insert Below").to_string()).icon(IconId::new("insertBelow")).show(ui);
-            Button::command(CommandRef::new("table.insertColumnLeft")).label(tl!("Insert Left").to_string()).icon(IconId::new("insertLeft")).show(ui);
+        flat(ui, |ui| {
+            Button::command(CommandRef::new("table.insertRowBelow")).label(tl!("Insert Below").to_string()).icon(IconId::new("insertBelow")).arrangement(Arrangement::Inline).show(ui);
+            Button::command(CommandRef::new("table.insertColumnLeft")).label(tl!("Insert Left").to_string()).icon(IconId::new("insertLeft")).arrangement(Arrangement::Inline).show(ui);
             Button::command(CommandRef::new("table.insertColumnRight"))
                 .label(tl!("Insert Right").to_string())
                 .icon(IconId::new("insertRight"))
-                .show(ui);
+                .arrangement(Arrangement::Inline).show(ui);
         });
     });
     row.group(RibbonGroup::new("merge", tl!("Merge").to_string(), IconId::new("merge").into()).inline(), |ui| {
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            Button::command(CommandRef::new("table.merge")).label(tl!("Merge Cells").to_string()).icon(IconId::new("merge")).show(ui);
-            Button::command(CommandRef::new("table.split")).label(tl!("Split Cells").to_string()).icon(IconId::new("splitCells")).show(ui);
-            Button::command(CommandRef::new("table.splitTable")).label(tl!("Split Table").to_string()).icon(IconId::new("splitTable")).show(ui);
+        flat(ui, |ui| {
+            Button::command(CommandRef::new("table.merge")).label(tl!("Merge Cells").to_string()).icon(IconId::new("merge")).arrangement(Arrangement::Inline).show(ui);
+            Button::command(CommandRef::new("table.split")).label(tl!("Split Cells").to_string()).icon(IconId::new("splitCells")).arrangement(Arrangement::Inline).show(ui);
+            Button::command(CommandRef::new("table.splitTable")).label(tl!("Split Table").to_string()).icon(IconId::new("splitTable")).arrangement(Arrangement::Inline).show(ui);
         });
     });
     row.group(RibbonGroup::new("cellSize", tl!("Cell Size").to_string(), IconId::new("autofit").into()).inline(), |ui| {
@@ -250,34 +252,40 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
         cell_size_boxes(ui, app);
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        flat(ui, |ui| {
             Button::command(CommandRef::new("table.distributeRows"))
                 .label(tl!("Distribute Rows").to_string())
                 .icon(IconId::new("distributeRows"))
-                .show(ui);
+                .arrangement(Arrangement::Inline).show(ui);
             Button::command(CommandRef::new("table.distributeColumns"))
                 .label(tl!("Distribute Columns").to_string())
                 .icon(IconId::new("distributeCols"))
-                .show(ui);
+                .arrangement(Arrangement::Inline).show(ui);
         });
     });
     row.group(RibbonGroup::new("alignment", tl!("Alignment").to_string(), IconId::new("cellAlign").into()).inline(), |ui| {
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-            for line in [
-                [("topLeft", "Align Top Left"), ("topCenter", "Align Top Center"), ("topRight", "Align Top Right")],
-                [("centerLeft", "Align Center Left"), ("center", "Align Center"), ("centerRight", "Align Center Right")],
-                [("bottomLeft", "Align Bottom Left"), ("bottomCenter", "Align Bottom Center"), ("bottomRight", "Align Bottom Right")],
-            ] {
-                Row::new().show(ui, |ui, _| {
-                    for (v, tip) in line {
-                        IconButton::command(IconId::new("cellAlign"), CommandRef::with_params("table.cellAlign", json!({"value": v})))
-                            .label(tl!(tip).to_string())
-                            .tooltip(tl!(tip).to_string())
-                            .show(ui);
-                    }
-                });
-            }
-        });
+        let align_name: String = if crate::i18n::current().code().starts_with("ar") { "محاذاة الخلية".to_string() } else { tl!("Cell Alignment").to_string() };
+        menu_button(
+            ui,
+            Button::new(align_name.clone()).icon(IconId::new("cellAlign")).tooltip(align_name.clone()).arrangement(Arrangement::Inline),
+            align_name,
+            None,
+            |ui, _| {
+                for (v, tip) in [
+                    ("topLeft", "Align Top Left"),
+                    ("topCenter", "Align Top Center"),
+                    ("topRight", "Align Top Right"),
+                    ("centerLeft", "Align Center Left"),
+                    ("center", "Align Center"),
+                    ("centerRight", "Align Center Right"),
+                    ("bottomLeft", "Align Bottom Left"),
+                    ("bottomCenter", "Align Bottom Center"),
+                    ("bottomRight", "Align Bottom Right"),
+                ] {
+                    MenuItem::command(CommandRef::with_params("table.cellAlign", json!({"value": v}))).label(tl!(tip).to_string()).show(ui);
+                }
+            },
+        );
         Button::command(CommandRef::new("table.textDirection"))
             .label(tl!("Text\nDirection").to_string().replace('\n', " ").to_string())
             .icon(crate::icons::spec("textDirection"))
@@ -295,13 +303,13 @@ pub(super) fn table_layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(crate::icons::spec("sort"))
             .arrangement(Arrangement::Inline)
             .show(ui);
-        Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+        flat(ui, |ui| {
             Button::command(CommandRef::new("table.repeatHeader"))
                 .label(tl!("Repeat Header Rows").to_string())
                 .icon(IconId::new("repeatHeader"))
-                .show(ui);
-            Button::command(CommandRef::new("table.toText")).label(tl!("Convert to Text").to_string()).icon(IconId::new("toText")).show(ui);
-            Button::command(CommandRef::new("table.formula")).label(tl!("Formula").to_string()).icon(crate::icons::spec("formula")).show(ui);
+                .arrangement(Arrangement::Inline).show(ui);
+            Button::command(CommandRef::new("table.toText")).label(tl!("Convert to Text").to_string()).icon(IconId::new("toText")).arrangement(Arrangement::Inline).show(ui);
+            Button::command(CommandRef::new("table.formula")).label(tl!("Formula").to_string()).icon(crate::icons::spec("formula")).arrangement(Arrangement::Inline).show(ui);
         });
     });
 }
