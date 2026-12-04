@@ -75,7 +75,7 @@ index c769c926f..3a1a895e5 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..883cbcf60 100644
+index 62f2debcc..fd60c6bf0 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -24,12 +24,17 @@ craft_ui::words! {
@@ -91,7 +91,7 @@ index 62f2debcc..883cbcf60 100644
  const COLLAPSED_ARROW: craft_ui::controls::disclosure::DisclosureGlyph = craft_ui::controls::disclosure::DisclosureGlyph::new(1.0);
  
 +/// The room kept at a row's end for its "..." button.
-+const OVERFLOW_RESERVE: f32 = 125.0;
++const OVERFLOW_RESERVE: f32 = 100.0;
 +
  /// The levels a group shows at, widest first: the order the row's levelled units report their widths in.
  pub(super) const LEVELS: [GroupLevel; 3] = [GroupLevel::Full, GroupLevel::Compact, GroupLevel::Collapsed];
@@ -176,7 +176,7 @@ index 62f2debcc..883cbcf60 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,6 +246,49 @@ impl RibbonRow<'_> {
+@@ -215,6 +246,38 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -205,18 +205,7 @@ index 62f2debcc..883cbcf60 100644
 +            );
 +            return self;
 +        }
-+        // Where this group would end, by the edge it grows toward: past the view's edge (less the room the "..." button
-+        // keeps), it goes into the button. This is the place the row hides a group by, so the two rules agree.
-+        let ends_past = |w: f32| match self.groups.last() {
-+            Some(last) if rtl => last.min.x - w - OVERFLOW_RESERVE < view.min.x,
-+            Some(last) => last.max.x + w + OVERFLOW_RESERVE > view.max.x,
-+            None => false,
-+        };
-+        // A group the row hid last frame, at this window width, goes into the button now: the remembered width can be
-+        // short of the group's real one, so the position it really took has the last word.
-+        let hid_key = id.with("hidden-at");
-+        let hid = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(hid_key)).is_some_and(|w| (w - view.width()).abs() < 0.5);
-+        let crowded = simple && !group.pinned && (self.spilled || hid || known.is_some_and(|w| ends_past(w) || used + w + OVERFLOW_RESERVE > window_room));
++        let crowded = simple && !group.pinned && (self.spilled || known.is_some_and(|w| used + w + OVERFLOW_RESERVE > window_room));
 +        if crowded {
 +            self.spilled = true;
 +            self.over.push(group.key);
@@ -226,7 +215,7 @@ index 62f2debcc..883cbcf60 100644
          levelled_unit(self.ui, id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
-@@ -223,7 +297,7 @@ impl RibbonRow<'_> {
+@@ -223,7 +286,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
              }
@@ -235,21 +224,13 @@ index 62f2debcc..883cbcf60 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -235,11 +309,49 @@ impl RibbonRow<'_> {
+@@ -235,11 +298,40 @@ impl RibbonRow<'_> {
                  },
                  |ui| group.unit(ui, id, &mut add, level, &room),
              );
 +            inline_drawn = simple;
              shown = Some(rect);
          });
-+        // By the group's real place, with a chevron's room kept at the edge it grows toward (the slots the clip rule
-+        // keeps depend on the last frame's extent, which this very group stretches).
-+        let hidden = shown.is_some_and(|rect| if rtl { rect.min.x < view.min.x + chevron - 0.5 } else { rect.max.x > view.max.x - chevron + 0.5 });
-+        if simple && !group.pinned && hidden {
-+            let ctx = self.ui.ctx().clone();
-+            ctx.memory_mut(|m| m.data.insert_temp(hid_key, view.width()));
-+            ctx.request_repaint();
-+        }
 +        if inline_drawn && let Some(rect) = shown {
 +            let ctx = self.ui.ctx().clone();
 +            if (known.unwrap_or(0.0) - rect.width()).abs() > 0.5 {
@@ -279,8 +260,7 @@ index 62f2debcc..883cbcf60 100644
 +                overrides.values.set(icons);
 +            },
 +            |ui| {
-+                // One group to a line, so a long list never runs past the window's edge.
-+                Stack::new().gap(Gap::Tight).show(ui, |ui, _| fill(ui, &keys));
++                Row::new().show(ui, |ui, _| fill(ui, &keys));
 +            },
 +        );
 +    });

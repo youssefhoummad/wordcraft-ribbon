@@ -77,7 +77,7 @@ pub(crate) fn no_ribbon() -> RibbonOutput<String> {
 /// How the ribbon buttons look, in points: the one-line ribbon draws 20-point icons in 18-point buttons, its menu arrows
 /// as filled triangles in 10 points, and a 30-point row; its tabs rest in the text colour over a 3-point underline;
 /// its body stands on its own lighter fill, ruled above and below.
-const RIBBON_LOOK: RibbonLook = RibbonLook::new(20, 18).arrow(10).row(30).tabs(3).body(craft::menu::ribbon::RibbonBody::Band).simple();
+pub(crate) const RIBBON_LOOK: RibbonLook = RibbonLook::new(20, 18).arrow(10).row(30).tabs(3).body(craft::menu::ribbon::RibbonBody::Band).simple();
 
 /// The ribbon row's width in points (`f32` bits), stored by `show` each frame for the Home row's fit.
 static RIBBON_WIDTH: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(f32::to_bits(10000.0));
@@ -179,8 +179,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         .trailing(&ends)
         .minimised(Bind::bound(&mut collapsed))
         .context_menu(&mut |ui, request, _| context_menu::rows(ui, request, &qat, qat_shown))
-        // The old ribbon drew its large icons 32 points square and every other icon 17, and its
-        // dialog launcher as a small corner arrow.
+        // Large icons 36 points square and every other icon 17 (`RIBBON_LOOK`), and the dialog
+        // launcher as a small corner arrow, as the old ribbon drew it.
         .look(RIBBON_LOOK)
         .launcher_icon(IconId::new("launcher"))
         .show(ui, |row, key| {
