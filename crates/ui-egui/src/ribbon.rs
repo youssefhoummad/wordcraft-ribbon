@@ -209,7 +209,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         }
         mesh.add_triangle(0, 1, 2);
         mesh.add_triangle(1, 3, 2);
-        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("ribbon-shadow"));
+        // Not the Foreground order, where the popups are: a dropdown opened from the ribbon must draw over this shadow.
+        let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("ribbon-shadow"));
         ui.ctx().layer_painter(layer).add(egui::Shape::mesh(mesh));
     }
     if collapsed != app.ui.ribbon_collapsed {

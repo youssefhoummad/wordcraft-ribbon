@@ -45,6 +45,15 @@ for width in (1280, 1100, 760):
         shot(f"tablenarrow{width}-" + tab.lower().replace(" ", "-"))
 call("ui.resize", {"width": 1600, "height": 900})
 time.sleep(2)
+# A dropdown open from the table tab: the ribbon's shadow must not cross over it.
+call("ui.tab", {"tab": "Table Layout"})
+time.sleep(1)
+for n, y in enumerate((100, 112, 124)):
+    call("ui.click", {"x": 1545, "y": y, "coordinates": "screen"})
+    time.sleep(1)
+    shot(f"dropdown-table-layout-{n}")
+    call("ui.key", {"key": "Escape"})
+    time.sleep(1)
 # A shape, selected on insert: Shape Format.
 call("insert.shape", {"kind": "ellipse", "width": 120, "height": 80})
 time.sleep(1)
