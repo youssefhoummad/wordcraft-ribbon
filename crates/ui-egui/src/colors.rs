@@ -480,6 +480,7 @@ fn split_with(
     let mut inner: Option<(Option<Rgb>, craft::behavior::Preview<Option<Rgb>>, bool)> = None;
     // The arrow is its own button, named "<label> options" so it is told from the main part (#3172).
     let arrow_name = crate::i18n::fmt(tl!("{name} options"), &[("name", label.as_str())]);
+    let qat_id = main.id.as_str().to_string();
     let out = SplitButton::<NoValue>::command(
         main,
         SplitMenu::Body(Box::new(|ui: &mut Ui, cx: &mut BodyCx<'_>| {
@@ -491,6 +492,10 @@ fn split_with(
     .arrow_label(arrow_name)
     .icon(icon)
     .show(ui);
+    // A right click on the face or the arrow names the command for the ribbon's context menu (Add to Quick Access Toolbar).
+    if out.response.secondary_clicked() && !qat_id.is_empty() {
+        ui.ctx().data_mut(|d| d.insert_temp(crate::ribbon::context_menu::qat_target_id(), qat_id));
+    }
     let open = inner.is_some();
     let (picked, swatch_preview, empty_hovered) = inner.unwrap_or((None, craft::behavior::Preview::Unchanged, false));
     let empty_preview = item_preview(ui.ctx(), out.response.id.with("empty_hover"), empty_hovered, open);

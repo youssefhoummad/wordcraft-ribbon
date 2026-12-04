@@ -33,7 +33,7 @@ for tab in ["Home", "Insert", "Design", "Layout", "References", "Mailings", "Rev
 # Right-click on buttons with arrows: the context menu must offer Add to Quick Access Toolbar.
 call("ui.tab", {"tab": "Home"})
 time.sleep(1)
-for name, x, y in [("bullets-face", 809, 82), ("bullets-arrow", 788, 82), ("multilevel-arrow", 705, 82), ("borders-arrow", 886, 82), ("borders-face", 865, 82)]:
+for name, x, y in [("bullets-face", 809, 82), ("bullets-arrow", 788, 82), ("multilevel-arrow", 705, 82), ("borders-arrow", 846, 82), ("borders-face", 865, 82), ("fontcolor-arrow", 886, 82), ("fontcolor-face", 906, 82), ("highlight-arrow", 928, 82)]:
     call("ui.click", {"x": x, "y": y, "coordinates": "screen", "button": "right"})
     time.sleep(1)
     shot(f"rightclick-{name}")

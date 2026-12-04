@@ -16,7 +16,7 @@ use crate::WordApp;
 mod arrange;
 mod charts;
 pub(crate) mod common;
-mod context_menu;
+pub(crate) mod context_menu;
 mod design;
 mod draw;
 mod galleries;
