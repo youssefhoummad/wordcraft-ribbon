@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..abfab7ed6 100644
+index 0dc77e840..66ec1d75a 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -80,7 +80,20 @@ index 0dc77e840..abfab7ed6 100644
      }
  }
  
-@@ -474,6 +516,12 @@ pub struct RibbonRow<'a> {
+@@ -448,6 +490,12 @@ impl<T> RibbonTab<T> {
+         RibbonTab { key, label: label.into(), role: TabRole::Standard }
+     }
+ 
++    /// Makes the tab the File tab: a rounded box filled with the accent colour.
++    pub fn file(mut self) -> Self {
++        self.role = TabRole::File;
++        self
++    }
++
+     /// Makes the tab a contextual one: it shows only while its context is on.
+     pub fn contextual(mut self) -> Self {
+         self.role = TabRole::Contextual;
+@@ -474,6 +522,12 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -808,3 +821,48 @@ index 35dfddf52..035200225 100644
              Axis::Vertical => (rect.center_top(), rect.center_bottom()),
          };
          ui.draw().rule(RuleKind::Divider, from, to);
+diff --git a/crates/ui-widgets/src/tabs/tab.rs b/crates/ui-widgets/src/tabs/tab.rs
+index 0f9698483..e259f9654 100644
+--- a/crates/ui-widgets/src/tabs/tab.rs
++++ b/crates/ui-widgets/src/tabs/tab.rs
+@@ -37,6 +37,8 @@ pub enum TabRole {
+     Standard,
+     /// A tab that appears with a selection: it takes the accent text colour, enters with motion and leaves through `Presence`.
+     Contextual,
++    /// The ribbon's File tab: a rounded box filled with the accent colour, its label in the text that reads on it.
++    File,
+ }
+ 
+ /// What a tab's own parts report, besides what the collection reads from the pointer.
+@@ -440,7 +442,11 @@ impl Component for Tab<'_> {
+         let panel = colors.surface.panel;
+         let hover = c(colors.state.hover);
+         let shrinking = key.kind.shrinks_in(cx.env::<super::DocumentTabLook>());
+-        let fill = if ribbon {
++        let file_tab = ribbon && key.role == TabRole::File;
++        let fill = if file_tab {
++            let (solid, hot, down) = (c(colors.accent.strong), c(colors.accent.strong_hover), c(colors.accent.strong_pressed));
++            Stateful::new(solid).off(States::new(solid, hot, down, solid)).on(States::new(solid, hot, down, solid))
++        } else if ribbon {
+             Stateful::new(c(clear)).off(States::new(c(clear), hover, c(clear), c(clear))).on(States::new(c(clear), c(clear), c(clear), c(clear)))
+         } else if text_only {
+             Stateful::new(c(clear))
+@@ -467,7 +473,9 @@ impl Component for Tab<'_> {
+             }
+         });
+         let fill = if pill.is_some() { Stateful::new(c(clear)) } else { fill };
+-        let surface = if ribbon {
++        let surface = if file_tab {
++            SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.control))
++        } else if ribbon {
+             SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.sm))
+         } else if shrinking {
+             // Rounded at the top only: the tab stands on the bar under it.
+@@ -481,6 +489,7 @@ impl Component for Tab<'_> {
+             Stateful::new(c(off)).off(States::new(c(off), c(off), c(off), disabled)).on(States::new(c(on), c(on), c(on), disabled))
+         };
+         let label_ink = match (ribbon, key.role) {
++            (true, TabRole::File) => ink(colors.text.on_strong, colors.text.on_strong),
+             (true, TabRole::Contextual) => ink(colors.accent.text, colors.accent.text),
+             // A ribbon look may rest its tabs in the normal text colour (`RibbonLook::tabs`).
+             (true, _) if cx.env::<crate::buttons::RibbonLook>().tab_ink => ink(colors.text.normal, colors.accent.text),

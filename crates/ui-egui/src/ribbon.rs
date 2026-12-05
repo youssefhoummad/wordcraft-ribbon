@@ -150,7 +150,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
             let label = if *custom { name.clone() } else { tl!(name.as_str()).to_string() };
             let tab = RibbonTab::new(name.clone(), label);
             let contextual = wordcraft_engine::ribbon::CONTEXTUAL_TABS.contains(&name.as_str()) && !user_tabs.iter().any(|e| e.name == *name);
-            if contextual { tab.contextual() } else { tab }
+            if name.as_str() == "File" { tab.file() } else if contextual { tab.contextual() } else { tab }
         })
         .collect();
 
