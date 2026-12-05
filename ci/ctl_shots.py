@@ -94,6 +94,14 @@ for width in (1280, 1100, 760):
     for tab in ["Home", "Insert", "Design", "View", "Layout", "References", "Review", "Mailings", "Draw", "Citations"]:
         call("ui.tab", {"tab": tab})
         shot(f"narrow{width}-{tab.lower()}")
+# Step by step: Home and View at many widths: controls leave one at a time into "...", never a whole group.
+for width in (1500, 1400, 1300, 1200, 1000, 900, 820):
+    call("ui.resize", {"width": width, "height": 900})
+    time.sleep(3)
+    for tab in ["Home", "View", "Insert"]:
+        call("ui.tab", {"tab": tab})
+        time.sleep(1)
+        shot(f"step{width}-{tab.lower()}")
 call("ui.resize", {"width": 1600, "height": 900})
 time.sleep(2)
 call("ui.tab", {"tab": "Home"})
