@@ -86,7 +86,7 @@ index 0dc77e840..b0c0ad3f9 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..95d6aa145 100644
+index 62f2debcc..c8e434437 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -325,7 +325,7 @@ index 62f2debcc..95d6aa145 100644
 +                overrides.values.set(icons);
 +            },
 +            |ui| {
-+                Row::new().show(ui, |ui, _| fill(ui, &keys));
++                Row::new().wrap(true).show(ui, |ui, _| fill(ui, &keys));
 +            },
 +        );
 +    });
