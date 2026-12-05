@@ -86,7 +86,7 @@ index 0dc77e840..b0c0ad3f9 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..c4393d86c 100644
+index 62f2debcc..fae849f6e 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -238,7 +238,7 @@ index 62f2debcc..c4393d86c 100644
 +        };
 +        let mut kept: Option<usize> = None;
 +        let crowded = if simple && !group.pinned && !item_widths.is_empty() && item_widths.iter().any(|w| *w > 0.0) {
-+            let room_left = window_room - used - OVERFLOW_RESERVE - 8.0;
++            let room_left = window_room - used - 70.0;
 +            let mut sum = 0.0;
 +            let fit = item_widths.iter().take_while(|w| {
 +                sum += **w;
