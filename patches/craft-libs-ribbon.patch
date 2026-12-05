@@ -452,7 +452,7 @@ index 149d6daac..c242104c5 100644
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
 diff --git a/crates/ui-contract/src/runtime/item_gate.rs b/crates/ui-contract/src/runtime/item_gate.rs
 new file mode 100644
-index 000000000..b4319cbd6
+index 000000000..abde9164e
 --- /dev/null
 +++ b/crates/ui-contract/src/runtime/item_gate.rs
 @@ -0,0 +1,98 @@
@@ -502,7 +502,7 @@ index 000000000..b4319cbd6
 +
 +/// Closes the gate: the width of each shown item (`None` for a hidden one), in order.
 +pub fn end(ctx: &Context) -> Vec<Option<f32>> {
-+    let gate = ctx.data_mut(|d| d.remove_temp::<Gate>(key()));
++    let gate = ctx.data_mut(|d| { let g = d.get_temp::<Gate>(key()); d.remove::<Gate>(key()); g });
 +    gate.map(|g| g.widths).unwrap_or_default()
 +}
 +
