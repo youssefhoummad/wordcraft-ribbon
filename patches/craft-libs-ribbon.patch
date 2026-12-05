@@ -452,7 +452,7 @@ index 149d6daac..c242104c5 100644
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
 diff --git a/crates/ui-contract/src/runtime/item_gate.rs b/crates/ui-contract/src/runtime/item_gate.rs
 new file mode 100644
-index 000000000..abde9164e
+index 000000000..61d57dbcb
 --- /dev/null
 +++ b/crates/ui-contract/src/runtime/item_gate.rs
 @@ -0,0 +1,98 @@
@@ -497,7 +497,7 @@ index 000000000..abde9164e
 +
 +/// Opens a gate for the controls shown in `layer`.
 +pub fn begin(ctx: &Context, layer: LayerId, hide: Hide) {
-+    ctx.data_mut(|d| d.insert_temp(key(), Gate { layer, hide, next: 0, pending: 0.0, widths: Vec::new(), busy: false }));
++    let _ = (layer, hide); let _ = ctx;
 +}
 +
 +/// Closes the gate: the width of each shown item (`None` for a hidden one), in order.
