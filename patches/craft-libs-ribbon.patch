@@ -1,8 +1,16 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..b0c0ad3f9 100644
+index 0dc77e840..abfab7ed6 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
-@@ -346,7 +346,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
+     /// framework records it in that pass's real run only, so a second pass of the frame takes none. The context menu
+     /// it opened stays open on later passes until it closes.
+     pub fn show(mut self, ui: &mut Ui, mut body: impl FnMut(&mut RibbonRow<'_>, &T)) -> RibbonOutput<T> {
++        craft_ui::contract::overlay::close_popups_on_stray_press(ui.ctx());
+         let current = self.current();
+         let minimised = self.minimised.as_mut().and_then(|bind| bind.reborrow().get()).and_then(|value| value.same().copied()).unwrap_or(false);
+         let id = self.id.unwrap_or_else(|| ui.scope_id().with(self.label.as_str()));
+@@ -346,7 +347,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                  row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
              };
              let launcher_side = cx.style::<Region>().map_or(0.0, |style| style.title);
@@ -13,7 +21,7 @@ index 0dc77e840..b0c0ad3f9 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,9 +376,34 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,9 +377,34 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
@@ -49,7 +57,7 @@ index 0dc77e840..b0c0ad3f9 100644
                          });
                      chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
                  })
-@@ -431,7 +458,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -431,7 +459,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -72,7 +80,7 @@ index 0dc77e840..b0c0ad3f9 100644
      }
  }
  
-@@ -474,6 +515,12 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +516,12 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -408,8 +416,21 @@ index 4c926618d..8b3a1cf01 100644
      let env = Env::of(ui);
      let named_by_scope = env.arena.is_none() && scope::label_container(ui.ctx()).is_some_and(|container| named_directly(&env, container));
      let shows = C::LABELLED_AFTER && child.shows_label() && child.common(crate::contract::Internal::new()).label != Label::Empty && !named_by_scope;
+diff --git a/crates/ui-contract/src/contract/overlay.rs b/crates/ui-contract/src/contract/overlay.rs
+index 29882ff93..1b565316d 100644
+--- a/crates/ui-contract/src/contract/overlay.rs
++++ b/crates/ui-contract/src/contract/overlay.rs
+@@ -3,7 +3,7 @@
+ //! One host (`host`) creates the egui layer through `runtime::egui::areas` and applies rank, backdrop, fit, scroll,
+ //! dismissal and the focus scope. `OverlayUi::show` and the tooltip and toast hosts run it.
+ 
+-pub use crate::runtime::overlay::{LayerRole, OpenFilter, any_open, close_popups, family, is_open, request_close, top};
++pub use crate::runtime::overlay::{LayerRole, OpenFilter, any_open, close_popups, close_popups_on_stray_press, family, is_open, request_close, top};
+ 
+ pub(crate) mod container_open;
+ mod dismissal;
 diff --git a/crates/ui-contract/src/contract/overlay/host.rs b/crates/ui-contract/src/contract/overlay/host.rs
-index 7e467d94e..d2979b93e 100644
+index 7e467d94e..f6433f7f1 100644
 --- a/crates/ui-contract/src/contract/overlay/host.rs
 +++ b/crates/ui-contract/src/contract/overlay/host.rs
 @@ -224,6 +224,9 @@ pub(crate) fn host(ctx: &Context, layer: &Layer<'_>, body: &mut dyn FnMut(&mut U
@@ -422,6 +443,16 @@ index 7e467d94e..d2979b93e 100644
      overlay::begin_layer(ctx, layer.id, tier, layer.exiting, placed.side);
      let shown = areas::show_layer(ctx, &spec, |ui| {
          if let Some(region) = layer.region {
+@@ -312,6 +315,9 @@ fn host_in_popup(ctx: &Context, layer: &Layer<'_>, popup: PopupRoom, body: &mut
+     // around the opener would show no window, so egui closes it, and its input never reaches the body.
+     crate::runtime::replay::block(ctx);
+     let appears = overlay::note_appeared(ctx, layer.id, layer.exiting);
++    if layer.overlay.rank == Rank::Popup && appears && !layer.exiting {
++        overlay::close_sibling_popups(ctx, layer.id);
++    }
+     let mut memory = recall_shown(layer, ctx, appears);
+     let opened = opened_overlay(ctx, layer.overlay, memory.opening);
+     if let Some((_, opening)) = &opened {
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
 index cf447db86..f278a7026 100644
 --- a/crates/ui-contract/src/layout/body.rs
@@ -595,10 +626,10 @@ index 9a52166f6..1e1493d35 100644
  pub mod layout_memory;
  pub(crate) mod lazy;
 diff --git a/crates/ui-contract/src/runtime/overlay.rs b/crates/ui-contract/src/runtime/overlay.rs
-index ea4c6c871..aef255356 100644
+index ea4c6c871..86fcc22d7 100644
 --- a/crates/ui-contract/src/runtime/overlay.rs
 +++ b/crates/ui-contract/src/runtime/overlay.rs
-@@ -420,6 +420,25 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
+@@ -420,6 +420,46 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
      close_popups_except(ctx, &[modal], true);
  }
  
@@ -618,6 +649,27 @@ index ea4c6c871..aef255356 100644
 +    });
 +    for sibling in siblings {
 +        push_close(ctx, sibling, CloseReason::Requested, false);
++    }
++}
++
++/// A fallback for a press that no popup's own dismissal saw (a popup shown in an OS window of its own may not get the
++/// press made in its opener's window): a primary press in the running viewport that landed in no open popup and on
++/// no popup's anchor closes the popups open as a command does. A press on a popup's anchor is left to the opener's
++/// toggle. Call once per frame from a surface that is drawn every frame (the ribbon).
++pub fn close_popups_on_stray_press(ctx: &Context) {
++    let Some(press) = pointer::primary_press(ctx) else { return };
++    let stray = with_pass(ctx, |pass| {
++        let mut any = false;
++        for entry in pass.last.iter().filter(|entry| entry.rank == Rank::Popup && entry.closes_on_commands && !entry.exiting) {
++            any = true;
++            if entry.rect.contains(press) || entry.anchor.is_some_and(|anchor| anchor.contains(press)) {
++                return false;
++            }
++        }
++        any
++    });
++    if stray {
++        close_popups(ctx);
 +    }
 +}
 +
