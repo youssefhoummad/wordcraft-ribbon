@@ -42,6 +42,18 @@ time.sleep(1)
 shot("repro-open-5-after-click-away")
 call("ui.key", {"key": "Escape"})
 time.sleep(1)
+# Shrink, then widen again: the items that went into "..." must come back (user's Windows report).
+for tab in ["Layout", "Home", "Insert", "View"]:
+    call("ui.resize", {"width": 1600, "height": 900})
+    time.sleep(3)
+    call("ui.tab", {"tab": tab})
+    time.sleep(1)
+    for i, width in enumerate((1600, 1250, 1000, 760, 1000, 1250, 1600)):
+        call("ui.resize", {"width": width, "height": 900})
+        time.sleep(3)
+        shot(f"resz-{tab.lower()}-{i}-{width}")
+call("ui.resize", {"width": 1600, "height": 900})
+time.sleep(3)
 # Right-click on buttons with arrows: the context menu must offer Add to Quick Access Toolbar.
 call("ui.tab", {"tab": "Home"})
 time.sleep(1)
