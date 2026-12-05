@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..b0c0ad3f9 100644
+index 0dc77e840..ea18215be 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -346,7 +346,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
@@ -64,7 +64,7 @@ index 0dc77e840..b0c0ad3f9 100644
 +                    .filter_map(|(asked, rect)| recorded.elements.iter().find(|e| e.id == *asked && e.part.is_none()).map(|e| (e, *rect)))
 +                    .max_by_key(|(e, _)| e.depth)
 +            });
-+            match bare {
++            match bare.filter(|_| false) {
 +                Some((_, rect)) => Some(RibbonMenuRequest { command: None, at: rect.center() }),
 +                None => region.own.map(|rect| RibbonMenuRequest { command: None, at: rect.left_bottom() }),
 +            }
