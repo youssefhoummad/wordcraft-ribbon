@@ -94,7 +94,7 @@ index 0dc77e840..abfab7ed6 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..532ef36d3 100644
+index 62f2debcc..3e2e5a87f 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -203,7 +203,7 @@ index 62f2debcc..532ef36d3 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,6 +247,76 @@ impl RibbonRow<'_> {
+@@ -215,6 +247,84 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -211,6 +211,14 @@ index 62f2debcc..532ef36d3 100644
 +        // stood) do not fit the window, it goes into the row's "..." button, in order, with every group after it.
 +        let width_key = id.with("inline-width");
 +        let used: f32 = self.groups.iter().map(|rect| rect.width()).sum();
++        // How far the groups drawn so far reach from the row's start edge: their widths plus the gaps and the start pad
++        // between them, which the widths alone leave out (the "..." button lands past the far edge by that much).
++        let rtl_now = Env::of(self.ui).direction.is_rtl();
++        let reach = self.groups.last().map_or(0.0, |last| {
++            let body = self.ui.max_rect();
++            if rtl_now { body.max.x - last.min.x } else { last.max.x - body.min.x }
++        });
++        let used = used.max(reach);
 +        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
 +        let window_room = self.ui.ctx().content_rect().width() - 24.0;
 +        if simple && let Some(popup) = &self.popup {
@@ -280,7 +288,7 @@ index 62f2debcc..532ef36d3 100644
          levelled_unit(self.ui, id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
-@@ -223,7 +325,7 @@ impl RibbonRow<'_> {
+@@ -223,7 +333,7 @@ impl RibbonRow<'_> {
              if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
                  ui.set_clip_rect(Rect::NOTHING);
              }
@@ -289,7 +297,7 @@ index 62f2debcc..532ef36d3 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +335,79 @@ impl RibbonRow<'_> {
+@@ -233,13 +343,79 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
