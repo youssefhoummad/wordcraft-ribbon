@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..0bccaaa8e 100644
+index 0dc77e840..b0c0ad3f9 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -346,7 +346,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
@@ -49,7 +49,30 @@ index 0dc77e840..0bccaaa8e 100644
                          });
                      chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
                  })
-@@ -474,6 +501,12 @@ pub struct RibbonRow<'a> {
+@@ -431,7 +458,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+     match control {
+         // A control's menu hangs from its middle, over the control.
+         Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
+-        None => region.own.map(|rect| RibbonMenuRequest { command: None, at: rect.left_bottom() }),
++        None => {
++            // A control with no command of its own (a drop-down, a field, a check box) still gets the menu, with the
++            // customize rows alone, as every other control does.
++            let bare = recorded.and_then(|recorded| {
++                region
++                    .requests
++                    .iter()
++                    .filter_map(|(asked, rect)| recorded.elements.iter().find(|e| e.id == *asked && e.part.is_none()).map(|e| (e, *rect)))
++                    .max_by_key(|(e, _)| e.depth)
++            });
++            match bare {
++                Some((_, rect)) => Some(RibbonMenuRequest { command: None, at: rect.center() }),
++                None => region.own.map(|rect| RibbonMenuRequest { command: None, at: rect.left_bottom() }),
++            }
++        }
+     }
+ }
+ 
+@@ -474,6 +515,12 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
