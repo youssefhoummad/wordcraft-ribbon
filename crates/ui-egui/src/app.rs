@@ -51,9 +51,9 @@ static FLUENT_THEME: std::sync::LazyLock<std::sync::Arc<craft::theme::ThemeDef>>
     }
     let hex = |s: &str| Rgba::from_hex(s).unwrap_or(Rgba::rgb(0, 0, 0));
     let light = [
-        (T::SurfaceBackground, "#F3F6FA"),
+        (T::SurfaceBackground, "#F9FAFC"),
         (T::SurfaceChrome, "#F3F6FA"),
-        (T::SurfaceRaised, "#F9FAFC"),
+        (T::SurfaceRaised, "#FFFFFF"),
         (T::SurfacePanel, "#F9FAFC"),
         (T::SurfaceCanvas, "#E9EDF3"),
         (T::SurfacePage, "#FFFFFF"),
@@ -65,9 +65,9 @@ static FLUENT_THEME: std::sync::LazyLock<std::sync::Arc<craft::theme::ThemeDef>>
         (T::AccentSoft, "#DCEBFA"),
     ];
     let dark = [
-        (T::SurfaceBackground, "#202020"),
+        (T::SurfaceBackground, "#292929"),
         (T::SurfaceChrome, "#202020"),
-        (T::SurfaceRaised, "#292929"),
+        (T::SurfaceRaised, "#333333"),
         (T::SurfacePanel, "#292929"),
         (T::SurfaceCanvas, "#181818"),
         (T::SurfacePage, "#FFFFFF"),
@@ -78,6 +78,11 @@ static FLUENT_THEME: std::sync::LazyLock<std::sync::Arc<craft::theme::ThemeDef>>
         (T::LineDivider, "#383838"),
         (T::AccentSoft, "#264F78"),
     ];
+    // The theme's own per-app colours for WordCraft would sit over these pins: drop them, keep the app's shape.
+    for app in def.apps.values_mut() {
+        app.pins = Default::default();
+        app.high_contrast = Default::default();
+    }
     for (token, value) in light {
         def.pins.light.colors.insert(token, hex(value));
     }
