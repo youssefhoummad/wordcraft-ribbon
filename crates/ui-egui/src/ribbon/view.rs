@@ -154,6 +154,14 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("newWindow"))
             .arrangement(Arrangement::Inline)
             .show(ui);
+        // Windows: Arrange All, Split and the Switch Windows list in one drop-down.
+        let windows = ar_or("النوافذ", "Windows");
+        let face = Button::new(windows.clone()).icon(IconId::new("switchWindows")).arrangement(Arrangement::Inline);
+        menu_button(ui, face, windows, None, |ui, _| {
+            MenuItem::command(CommandRef::new("view.arrangeAll")).label(ar_or("ترتيب الكل", "Arrange All")).show(ui);
+            MenuItem::command(CommandRef::new("view.split")).label(ar_or("تقسيم", "Split")).show(ui);
+            Menu::submenu_row(ui, ar_or("تبديل الكل", "Switch Windows"), |ui, _| crate::documents::switch_windows_menu(ui, app));
+        });
         // Across the app's windows (#322; `windows`), read in this pass.
         let w = app.session.windows.clone();
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -177,14 +185,6 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .icon(IconId::new("syncScroll"))
                 .selected(w.sync_scroll)
                 .show(ui);
-        });
-        // Windows: Arrange All, Split and the Switch Windows list in one drop-down.
-        let windows = ar_or("النوافذ", "Windows");
-        let face = Button::new(windows.clone()).icon(IconId::new("switchWindows")).arrangement(Arrangement::Inline);
-        menu_button(ui, face, windows, None, |ui, _| {
-            MenuItem::command(CommandRef::new("view.arrangeAll")).label(ar_or("ترتيب الكل", "Arrange All")).show(ui);
-            MenuItem::command(CommandRef::new("view.split")).label(ar_or("تقسيم", "Split")).show(ui);
-            Menu::submenu_row(ui, ar_or("تبديل الكل", "Switch Windows"), |ui, _| crate::documents::switch_windows_menu(ui, app));
         });
     });
     row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), IconId::new("macros").into()).inline(), |ui| {
