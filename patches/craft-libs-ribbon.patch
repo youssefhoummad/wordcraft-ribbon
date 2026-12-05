@@ -94,7 +94,7 @@ index 0dc77e840..abfab7ed6 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..3e2e5a87f 100644
+index 62f2debcc..40b7a5e9b 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -297,7 +297,7 @@ index 62f2debcc..3e2e5a87f 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +343,79 @@ impl RibbonRow<'_> {
+@@ -233,13 +343,84 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
@@ -314,16 +314,21 @@ index 62f2debcc..3e2e5a87f 100644
 +            inline_drawn = simple && kept.is_none();
              shown = Some(rect);
          });
-+        if store.is_some() && let Some(rect) = shown {
++        if store.is_some() && !self.ui.is_sizing_pass() && let Some(rect) = shown {
++            // What the group takes beyond its items' own widths (padding, separator). Learnt only from a real pass in which
++            // every drawn item has a measured width, and kept to a plausible size: a stale or partial measure here would
++            // shrink every later group's room and collapse them with the row nearly empty.
 +            let ctx = self.ui.ctx().clone();
 +            let widths = ctx.memory(|m| m.data.get_temp::<Vec<f32>>(widths_key)).unwrap_or_default();
 +            let count = kept.unwrap_or(widths.len()).min(widths.len());
-+            let items: f32 = widths.iter().take(count).sum();
-+            let extra = (rect.width() - items).max(0.0);
-+            let old = ctx.memory(|m| m.data.get_temp::<f32>(id.with("item-overhead")));
-+            if old.is_none_or(|o| (o - extra).abs() > 0.5) {
-+                ctx.memory_mut(|m| m.data.insert_temp(id.with("item-overhead"), extra));
-+                ctx.request_repaint();
++            if count > 0 && widths.iter().take(count).all(|w| *w > 0.0) {
++                let items: f32 = widths.iter().take(count).sum();
++                let extra = (rect.width() - items).clamp(0.0, 40.0);
++                let old = ctx.memory(|m| m.data.get_temp::<f32>(id.with("item-overhead")));
++                if old.is_none_or(|o| (o - extra).abs() > 0.5) {
++                    ctx.memory_mut(|m| m.data.insert_temp(id.with("item-overhead"), extra));
++                    ctx.request_repaint();
++                }
 +            }
 +        }
 +        if inline_drawn && let Some(rect) = shown {
