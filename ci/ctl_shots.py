@@ -45,6 +45,20 @@ time.sleep(1)
 for tab in ["Table Design", "Table Layout"]:
     call("ui.tab", {"tab": tab})
     shot(tab.lower().replace(" ", "-"))
+# Right-click on bare controls: a checkbox, and the View dropdowns and toggle.
+def rclick(name, x, y):
+    call("ui.click", {"x": x, "y": y, "coordinates": "screen", "button": "right"})
+    time.sleep(1)
+    shot(f"rightclick-{name}")
+    call("ui.key", {"key": "Escape"})
+    time.sleep(1)
+call("ui.tab", {"tab": "Table Design"})
+time.sleep(1)
+rclick("checkbox-headerrow", 1504, 83)
+call("ui.tab", {"tab": "View"})
+time.sleep(1)
+for name, x, y in [("view-interfacetheme", 545, 83), ("view-windows", 70, 83), ("view-ruler", 1245, 83)]:
+    rclick(name, x, y)
 # The table tabs narrow: whole groups in one row, the rest behind "...".
 for width in (1280, 1100, 760):
     call("ui.resize", {"width": width, "height": 900})
@@ -114,7 +128,7 @@ print(json.dumps(call("ui.inspect").get("result", {}))[:600])
 def click(x, y):
     call("ui.click", {"x": x, "y": y, "coordinates": "screen"})
     time.sleep(1)
-for width, tab, at in [(1100, "Home", (350, 83)), (760, "Home", (282, 82)), (760, "Design", (727, 80)), (760, "View", (18, 82)), (760, "Insert", (727, 80)), (760, "Layout", (727, 80)), (760, "Draw", (727, 80)), (1100, "Layout", (136, 79))]:
+for width, tab, at in [(1000, "Home", (205, 83)), (820, "Home", (329, 83)), (1000, "View", (73, 83)), (820, "View", (214, 83)), (760, "Design", (727, 80)), (760, "Insert", (727, 80)), (760, "Layout", (727, 80)), (760, "Draw", (727, 80))]:
     call("ui.resize", {"width": width, "height": 900})
     time.sleep(2)
     call("ui.tab", {"tab": tab})
