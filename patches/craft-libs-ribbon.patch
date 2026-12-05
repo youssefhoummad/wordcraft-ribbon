@@ -408,6 +408,20 @@ index 4c926618d..8b3a1cf01 100644
      let env = Env::of(ui);
      let named_by_scope = env.arena.is_none() && scope::label_container(ui.ctx()).is_some_and(|container| named_directly(&env, container));
      let shows = C::LABELLED_AFTER && child.shows_label() && child.common(crate::contract::Internal::new()).label != Label::Empty && !named_by_scope;
+diff --git a/crates/ui-contract/src/contract/overlay/host.rs b/crates/ui-contract/src/contract/overlay/host.rs
+index 7e467d94e..d2979b93e 100644
+--- a/crates/ui-contract/src/contract/overlay/host.rs
++++ b/crates/ui-contract/src/contract/overlay/host.rs
+@@ -224,6 +224,9 @@ pub(crate) fn host(ctx: &Context, layer: &Layer<'_>, body: &mut dyn FnMut(&mut U
+     if overlay.rank.is_modal() && appears {
+         overlay::close_popups_under_modal(ctx, layer.id);
+     }
++    if overlay.rank == Rank::Popup && appears && !layer.exiting {
++        overlay::close_sibling_popups(ctx, layer.id);
++    }
+     overlay::begin_layer(ctx, layer.id, tier, layer.exiting, placed.side);
+     let shown = areas::show_layer(ctx, &spec, |ui| {
+         if let Some(region) = layer.region {
 diff --git a/crates/ui-contract/src/layout/body.rs b/crates/ui-contract/src/layout/body.rs
 index cf447db86..f278a7026 100644
 --- a/crates/ui-contract/src/layout/body.rs
@@ -580,6 +594,36 @@ index 9a52166f6..1e1493d35 100644
  pub mod keys;
  pub mod layout_memory;
  pub(crate) mod lazy;
+diff --git a/crates/ui-contract/src/runtime/overlay.rs b/crates/ui-contract/src/runtime/overlay.rs
+index ea4c6c871..aef255356 100644
+--- a/crates/ui-contract/src/runtime/overlay.rs
++++ b/crates/ui-contract/src/runtime/overlay.rs
+@@ -420,6 +420,25 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
+     close_popups_except(ctx, &[modal], true);
+ }
+ 
++/// Opening a popup closes the popups already open beside it (same parent layer, shown last frame): a row of dropdowns
++/// keeps one open, whether or not the press that opened this one reached the others as an outside press.
++pub(crate) fn close_sibling_popups(ctx: &Context, id: Id) {
++    if !crate::runtime::measure::effect(ctx, "overlay::close_sibling_popups") {
++        return;
++    }
++    let parent = drawing_parent(ctx);
++    let siblings: Vec<Id> = with_pass(ctx, |pass| {
++        pass.last
++            .iter()
++            .filter(|entry| entry.rank == Rank::Popup && entry.closes_on_commands && !entry.exiting && entry.id != id && entry.parent == parent)
++            .map(|entry| entry.id)
++            .collect()
++    });
++    for sibling in siblings {
++        push_close(ctx, sibling, CloseReason::Requested, false);
++    }
++}
++
+ fn close_popups_except(ctx: &Context, inside: &[Id], for_modal: bool) {
+     if !crate::runtime::measure::effect(ctx, "overlay::close_popups") {
+         return;
 diff --git a/crates/ui-contract/src/style/paint.rs b/crates/ui-contract/src/style/paint.rs
 index 2f20404b0..ee1b05471 100644
 --- a/crates/ui-contract/src/style/paint.rs
