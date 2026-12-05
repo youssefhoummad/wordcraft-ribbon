@@ -48,7 +48,7 @@ for tab in ["Layout", "Home", "Insert", "View"]:
     time.sleep(3)
     call("ui.tab", {"tab": tab})
     time.sleep(1)
-    widths = tuple(range(1700, 950, -25)) + (800, 1250, 1600) if tab == "Layout" else (1600, 1250, 1000, 800, 600, 800, 1250, 1600)
+    widths = tuple(range(1500, 850, -25)) + (800, 1250, 1600) if tab == "View" else (1600, 1250, 1000, 800, 600, 800, 1250, 1600)
     for i, width in enumerate(widths):
         call("ui.resize", {"width": width, "height": 900})
         time.sleep(3)
