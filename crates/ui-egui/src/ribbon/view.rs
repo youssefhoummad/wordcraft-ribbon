@@ -5,10 +5,10 @@ use craft::ui::buttons::{Arrangement, Button, IconButton, SplitButton, SplitMenu
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Entry, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::MenuItem;
+use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::pickers::Select;
 
-use super::common::{labelled, menu_button};
+use super::common::{ar_or, labelled, menu_button};
 use super::{Ui, WordApp, json};
 
 /// The View tab's Views, Immersive, Page Movement, Show, Zoom, Dark Mode, Window, Macros and Templates
@@ -78,7 +78,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         show_toggle(ui, "Navigation Pane", "view.navigationPane", "navPane", v.nav_pane);
     });
     row.group(RibbonGroup::new("view.showWhiteSpace", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
-        show_check(ui, app, "Hide White Space", "view.hideWhiteSpace", v.hide_white_space);
+        show_toggle(ui, "Hide White Space", "view.hideWhiteSpace", "hideWhiteSpace", v.hide_white_space);
     });
     row.group(RibbonGroup::new("view.zoom", tl!("Zoom").to_string(), IconId::new("zoom").into()), |ui| {
         labelled(ui, |ui| {
@@ -116,23 +116,30 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
+    // Full Screen stands in a group of its own.
+    row.group(RibbonGroup::new("view.fullScreen", tl!("Full Screen").to_string(), IconId::new("fullScreen").into()).inline(), |ui| {
+        ToggleButton::command(CommandRef::new("view.fullScreen"))
+            .label(tl!("Full\nScreen").to_string().replace('\n', " ").to_string())
+            .icon(IconId::new("fullScreen"))
+            .arrangement(Arrangement::Inline)
+            .selected(v.full_screen)
+            .show(ui);
+    });
     row.group(RibbonGroup::new("view.darkMode", tl!("Dark Mode").to_string(), IconId::new("darkMode").into()).inline(), |ui| {
+        // The page's own light/dark switch, named "Page Theme".
+        let page_theme = ar_or("سمة الورقة", "Page Theme");
         Button::command(CommandRef::new("view.darkMode"))
-            .label(tl!("Switch\nModes").to_string().replace('\n', " ").to_string())
+            .label(page_theme.clone())
+            .tooltip(page_theme)
             .icon(IconId::new("pageHalf"))
             .arrangement(Arrangement::Inline)
             .show(ui);
-        // The interface theme's three choices (system, light, dark) in one drop-down; its face shows the current one.
-        let icon_of = |a: crate::theme::Appearance| {
-            IconId::new(match a {
-                crate::theme::Appearance::Light => "sun",
-                crate::theme::Appearance::Dark => "darkMode",
-                crate::theme::Appearance::System => "interfaceTheme",
-            })
-        };
+        // The interface theme's three choices (system, light, dark) in one drop-down named "Interface Theme"; the menu
+        // marks the current one.
         let current = app.ui.theme;
-        let face = Button::new(tl!(current.label()).to_string()).icon(icon_of(current)).arrangement(Arrangement::Inline);
-        menu_button(ui, face, tl!(current.label()).to_string(), None, |ui, _| {
+        let name = ar_or("سمة الواجهة", "Interface Theme");
+        let face = Button::new(name.clone()).icon(IconId::new("interfaceTheme")).arrangement(Arrangement::Inline);
+        menu_button(ui, face, name, None, |ui, _| {
             for a in crate::theme::Appearance::ALL {
                 MenuItem::command(CommandRef::with_params("view.interfaceTheme", json!({"value": a.code()})))
                     .label(tl!(a.label()).to_string())
@@ -145,16 +152,6 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Button::command(CommandRef::new("view.newWindow"))
             .label(tl!("New\nWindow").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("newWindow"))
-            .arrangement(Arrangement::Inline)
-            .show(ui);
-        Button::command(CommandRef::new("view.arrangeAll"))
-            .label(tl!("Arrange\nAll").to_string().replace('\n', " ").to_string())
-            .icon(IconId::new("arrangeAll"))
-            .arrangement(Arrangement::Inline)
-            .show(ui);
-        Button::command(CommandRef::new("view.split"))
-            .label(tl!("Split").to_string())
-            .icon(IconId::new("wordcraft.split"))
             .arrangement(Arrangement::Inline)
             .show(ui);
         // Across the app's windows (#322; `windows`), read in this pass.
@@ -181,21 +178,14 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .selected(w.sync_scroll)
                 .show(ui);
         });
-        // PLAN: assumed `switch_windows_menu(ui: &mut Ui, app: &mut WordApp)` draws `MenuItem` rows (shell-w8).
-        SplitButton::<u8>::command(
-            CommandRef::new("view.switchWindows"),
-            SplitMenu::Body(Box::new(|ui, _| crate::documents::switch_windows_menu(ui, app))),
-        )
-        .label(tl!("Switch\nWindows").to_string().replace('\n', " ").to_string())
-        .icon(IconId::new("switchWindows"))
-        .arrangement(Arrangement::Inline)
-        .show(ui);
-        ToggleButton::command(CommandRef::new("view.fullScreen"))
-            .label(tl!("Full\nScreen").to_string().replace('\n', " ").to_string())
-            .icon(IconId::new("fullScreen"))
-            .arrangement(Arrangement::Inline)
-            .selected(v.full_screen)
-            .show(ui);
+        // Windows: Arrange All, Split and the Switch Windows list in one drop-down.
+        let windows = ar_or("النوافذ", "Windows");
+        let face = Button::new(windows.clone()).icon(IconId::new("switchWindows")).arrangement(Arrangement::Inline);
+        menu_button(ui, face, windows, None, |ui, _| {
+            MenuItem::command(CommandRef::new("view.arrangeAll")).label(ar_or("ترتيب الكل", "Arrange All")).show(ui);
+            MenuItem::command(CommandRef::new("view.split")).label(ar_or("تقسيم", "Split")).show(ui);
+            Menu::submenu_row(ui, ar_or("تبديل الكل", "Switch Windows"), |ui, _| crate::documents::switch_windows_menu(ui, app));
+        });
     });
     row.group(RibbonGroup::new("view.macros", tl!("Macros").to_string(), IconId::new("macros").into()).inline(), |ui| {
         Button::command(CommandRef::new("tools.macros"))

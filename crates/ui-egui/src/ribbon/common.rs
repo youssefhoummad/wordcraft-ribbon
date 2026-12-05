@@ -233,3 +233,8 @@ pub(crate) fn weight_menu(ui: &mut Ui, _app: &mut WordApp, id: &str, current: Op
             .show(ui);
     }
 }
+
+/// `arabic` in the Arabic UI, else `english` (a label the user named in Arabic).
+pub(crate) fn ar_or(arabic: &str, english: &str) -> String {
+    if crate::i18n::current().code().starts_with("ar") { arabic.to_string() } else { english.to_string() }
+}

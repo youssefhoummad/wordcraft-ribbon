@@ -40,6 +40,53 @@ static APP_SIZES: std::sync::LazyLock<std::sync::Arc<craft::theme::AppSizes>> = 
     std::sync::Arc::new(craft::theme::AppSizes { all, ..Default::default() })
 });
 
+/// The Fluent (Windows 11, WinUI 3) palette the user chose: the suite's default theme with his light and dark
+/// colours pinned over it. The accent comes from the accent seeds in `root_env`.
+static FLUENT_THEME: std::sync::LazyLock<std::sync::Arc<craft::theme::ThemeDef>> = std::sync::LazyLock::new(|| {
+    use craft::theme::{ColorToken as T, Rgba, ThemeId, builtins};
+    let base = builtins().iter().find(|t| t.id == ThemeId::suite_default()).cloned().unwrap_or_else(|| builtins()[0].clone());
+    let mut def = base;
+    if let Ok(id) = ThemeId::parse("wordcraft-fluent") {
+        def.id = id;
+    }
+    let hex = |s: &str| Rgba::from_hex(s).unwrap_or(Rgba::rgb(0, 0, 0));
+    let light = [
+        (T::SurfaceBackground, "#F3F6FA"),
+        (T::SurfaceChrome, "#F3F6FA"),
+        (T::SurfaceRaised, "#F9FAFC"),
+        (T::SurfacePanel, "#F9FAFC"),
+        (T::SurfaceCanvas, "#E9EDF3"),
+        (T::SurfacePage, "#FFFFFF"),
+        (T::TextNormal, "#1A1A1A"),
+        (T::TextMuted, "#616161"),
+        (T::TextDisabled, "#A0A0A0"),
+        (T::LineBorder, "#D9DEE7"),
+        (T::LineDivider, "#E5E7EB"),
+        (T::AccentSoft, "#DCEBFA"),
+    ];
+    let dark = [
+        (T::SurfaceBackground, "#202020"),
+        (T::SurfaceChrome, "#202020"),
+        (T::SurfaceRaised, "#292929"),
+        (T::SurfacePanel, "#292929"),
+        (T::SurfaceCanvas, "#181818"),
+        (T::SurfacePage, "#FFFFFF"),
+        (T::TextNormal, "#F5F5F5"),
+        (T::TextMuted, "#B3B3B3"),
+        (T::TextDisabled, "#666666"),
+        (T::LineBorder, "#404040"),
+        (T::LineDivider, "#383838"),
+        (T::AccentSoft, "#264F78"),
+    ];
+    for (token, value) in light {
+        def.pins.light.colors.insert(token, hex(value));
+    }
+    for (token, value) in dark {
+        def.pins.dark.colors.insert(token, hex(value));
+    }
+    std::sync::Arc::new(def)
+});
+
 impl WordApp {
     /// Creates the app: adopts the system locale, then initializes the document session, UI state,
     /// services, printing, canvas, dialogs, previews and font tracking.
@@ -216,7 +263,12 @@ impl WordApp {
             .mode(self.ui.theme.mode())
             .wheel_speed(WheelSpeed::new(line, point))
             .alt_code_pages(AltCodePages::new(ansi, oem))
-            .set(ComponentSet::Productivity);
+            .set(ComponentSet::Productivity)
+            .library_theme(std::sync::Arc::clone(&FLUENT_THEME))
+            .accents(Some(craft::theme::AccentSeeds {
+                light: craft::theme::Rgba::rgb(0x00, 0x78, 0xD4),
+                dark: craft::theme::Rgba::rgb(0x60, 0xCD, 0xFF),
+            }));
         env.motion = self.ui.animations.motion_drawn(self.software_drawing);
         env.sizes = std::sync::Arc::clone(&APP_SIZES);
         env
