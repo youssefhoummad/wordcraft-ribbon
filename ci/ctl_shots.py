@@ -30,6 +30,18 @@ time.sleep(2)
 for tab in ["Home", "Insert", "Design", "Layout", "References", "Mailings", "Review", "View", "Draw"]:
     call("ui.tab", {"tab": tab})
     shot(tab.lower())
+# Several ribbon dropdowns in a row: opening one must close the one before (Layout tab, 1600 wide).
+call("ui.tab", {"tab": "Layout"})
+time.sleep(1)
+for n, x in enumerate((1545, 1441, 1355, 1277)):
+    call("ui.click", {"x": x, "y": 83, "coordinates": "screen"})
+    time.sleep(1)
+    shot(f"repro-open-{n + 1}")
+call("ui.click", {"x": 800, "y": 500, "coordinates": "screen"})
+time.sleep(1)
+shot("repro-open-5-after-click-away")
+call("ui.key", {"key": "Escape"})
+time.sleep(1)
 # Right-click on buttons with arrows: the context menu must offer Add to Quick Access Toolbar.
 call("ui.tab", {"tab": "Home"})
 time.sleep(1)
