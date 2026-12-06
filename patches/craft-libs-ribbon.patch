@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..7712ce32e 100644
+index 0dc77e840..d05916878 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -21,7 +21,7 @@ index 0dc77e840..7712ce32e 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,9 +377,45 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,11 +377,51 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
@@ -66,9 +66,16 @@ index 0dc77e840..7712ce32e 100644
 +                            }
 +                            groups
                          });
-                     chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
+-                    chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
++                    // A one-line row folds what does not fit into its "..." button instead of scrolling, so it has no
++                    // edge chevrons; a measured group can leave a phantom rect past the edge that would show one.
++                    if !simple {
++                        chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
++                    }
                  })
-@@ -431,7 +470,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+                 .inner;
+         })
+@@ -431,7 +474,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -91,7 +98,7 @@ index 0dc77e840..7712ce32e 100644
      }
  }
  
-@@ -448,6 +501,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +505,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -104,7 +111,7 @@ index 0dc77e840..7712ce32e 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +533,14 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +537,14 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -119,8 +126,77 @@ index 0dc77e840..7712ce32e 100644
  }
  
  /// What the ribbon reports for a pass.
+diff --git a/crates/menu/src/ribbon/gallery.rs b/crates/menu/src/ribbon/gallery.rs
+index b11c1a0c9..be7b106b8 100644
+--- a/crates/menu/src/ribbon/gallery.rs
++++ b/crates/menu/src/ribbon/gallery.rs
+@@ -22,7 +22,8 @@ use craft_ui::primitives::{ContentPainterCx, HAlign, PaintShape, TextRun};
+ use craft_ui::runtime::env::Label;
+ use craft_ui::runtime::focus::KeyUse;
+ use craft_ui::style::{ComponentStyle, Flags, FocusLook, GlyphRole, StyleColor, StyleCx, TypeRole};
+-use craft_ui::tile_grid::{CaptionPlace, Tile, TileGrid};
++use craft_ui::contract::Sizing;
++use craft_ui::tile_grid::{CaptionPlace, ColumnRule, Tile, TileGrid};
+ use egui::{ColorImage, CornerRadius, Rect, Response, Ui, Vec2};
+ 
+ use super::GroupLevel;
+@@ -94,6 +95,20 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
+     menu: Option<ContextMenuRequest<K>>,
+ }
+ 
++impl<'a, K: Clone + Eq + Hash + Send + Sync + 'static> Gallery<'a, K> {
++    /// The whole list as one column of wide tiles, an item under the last, for a gallery shown in a drop-down
++    /// rather than in the ribbon: every preview is as wide as the menu, which scrolls them. The tile aspect is the
++    /// gallery's (`Gallery::aspect`): set it wide.
++    pub fn show_list(self, ui: &mut Ui) -> GalleryOutput<K> {
++        let result = grid(ui, &self.common.label, self.items, self.current_at(), self.aspect, self.thumb_size, true);
++        GalleryOutput {
++            picked: result.picked.and_then(|at| self.items.get(at)).map(|item| item.key.clone()),
++            menu: result.menu.and_then(|(at, point)| self.items.get(at).map(|item| ContextMenuRequest::new(item.key.clone(), point))),
++            response: result.response.expect("the list grid shows every pass"),
++        }
++    }
++}
++
+ /// The remembered state of a gallery while it is shown.
+ #[derive(Clone, Default)]
+ struct State {
+@@ -343,18 +358,22 @@ impl ItemSource<usize> for Indexes {}
+ struct GridResult {
+     picked: Option<usize>,
+     menu: Option<(usize, egui::Pos2)>,
++    response: Option<Response>,
+ }
+ 
+ /// The whole list as a grid of the same faces; a click or Enter picks, and a context request is forwarded. The
+ /// grid sizes its columns from the room it is given.
+-fn grid<K>(ui: &mut Ui, label: &Label, items: &[GalleryItem<'_, K>], current: Option<usize>, aspect: ThumbAspect, size: ThumbSize) -> GridResult {
++fn grid<K>(ui: &mut Ui, label: &Label, items: &[GalleryItem<'_, K>], current: Option<usize>, aspect: ThumbAspect, size: ThumbSize, list: bool) -> GridResult {
+     let selection = Selection::new(current.into_iter().collect(), current, current);
+     let grid = TileGrid::<usize>::new(label.clone()).select(SelectMode::Single).selection(Bind::given(selection));
++    // A drop-down's list is one column of wide tiles, an item under the last, as tall as its items: the menu scrolls.
++    // It is as wide as its one card (`Sizing::Content`): filling the menu would stretch every tile to its width.
++    let grid = if list { grid.sizing(Sizing::Content).column_rule(ColumnRule::Exactly(1)).card_columns(1).thumb_size(size).natural_height(true) } else { grid };
+     let out = grid.show_items(ui, &Indexes(items.len()), &mut |key, _| match items.get(*key) {
+         Some(item) => Tile::new(item.label.clone()).picture(aspect, item.face.picture(aspect, size)),
+         None => Tile::new(Label::default()),
+     });
+-    let mut result = GridResult::default();
++    let mut result = GridResult { response: Some(out.response.response.clone()), ..GridResult::default() };
+     for event in out.response.events {
+         match event {
+             CollectionEvent::Activate(key) => result.picked = Some(key),
+@@ -679,7 +698,7 @@ impl<K: Clone + Eq + Hash + Send + Sync + 'static> Component for Gallery<'_, K>
+                 (**body)(ui, body_cx);
+                 GridResult::default()
+             }
+-            _ => grid(ui, &name, items, current, aspect, size),
++            _ => grid(ui, &name, items, current, aspect, size, false),
+         });
+         let Some(result) = shown else { return };
+         if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..4e4aa86de 100644
+index 62f2debcc..cbd7bd404 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -362,7 +438,7 @@ index 62f2debcc..4e4aa86de 100644
 +            let count = kept.unwrap_or(widths.len()).min(widths.len());
 +            if count > 0 && widths.iter().take(count).all(|w| *w > 0.0) {
 +                let items: f32 = widths.iter().take(count).sum();
-+                let extra = (rect.width() - items).clamp(0.0, 40.0);
++                let extra = (rect.width() - items).clamp(0.0, 120.0);
 +                let old = ctx.memory(|m| m.data.get_temp::<f32>(id.with("item-overhead")));
 +                if old.is_none_or(|o| (o - extra).abs() > 0.5) {
 +                    ctx.memory_mut(|m| m.data.insert_temp(id.with("item-overhead"), extra));
