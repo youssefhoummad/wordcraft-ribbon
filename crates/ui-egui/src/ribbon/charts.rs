@@ -14,7 +14,7 @@ use super::{WordApp, json};
 /// Chart Design and SmartArt Design › Size: the selected graphic's height and width in points. A
 /// size outside the range is shown as it is and writes nothing.
 fn graphic_size(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("size", tl!("Size").to_string(), IconId::new("size").into()), |ui| {
+    row.group(RibbonGroup::new("size", tl!("Size").to_string(), IconId::new("size").into()).inline(), |ui| {
         let (w0, h0) =
             wordcraft_engine::cmd::objects::selected(&app.session).and_then(|(_, o)| o.frame().map(|(w, h, _)| (w, h))).unwrap_or((0.0, 0.0));
         // Two rows of fields spread over the ribbon's height, as Home's Font and Paragraph (`two_rows`).
@@ -34,7 +34,7 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // The Text Pane's current item, else the last.
     let current = app.smart_art_item.filter(|i| *i < g.items.len());
     let pane_open = app.session.view.smart_art_pane;
-    row.group(RibbonGroup::new("createGraphic", tl!("Create Graphic").to_string(), IconId::new("addShape").into()), |ui| {
+    row.group(RibbonGroup::new("createGraphic", tl!("Create Graphic").to_string(), IconId::new("addShape").into()).inline(), |ui| {
         Button::command(CommandRef::with_params("smartArt.addShape", current.map_or(json!({}), |i| json!({"after": i}))))
             .label(tl!("Add\nShape").to_string())
             .icon(IconId::new("addShape"))
@@ -54,7 +54,7 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("layouts", tl!("Layouts").to_string(), IconId::new("smartArtLayouts").into()), |ui| {
+    row.group(RibbonGroup::new("layouts", tl!("Layouts").to_string(), IconId::new("smartArtLayouts").into()).inline(), |ui| {
         let layouts = SmartArtLayout::ALL;
         let on = layouts.iter().position(|l| *l == g.layout);
         let colors = g.colors;
@@ -80,7 +80,7 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             let _ = app.run("smartArt.layout", json!({"layout": layout.id()}));
         }
     });
-    row.group(RibbonGroup::new("diagramStyles", tl!("Diagram Styles").to_string(), IconId::new("smartArtColors").into()), |ui| {
+    row.group(RibbonGroup::new("diagramStyles", tl!("Diagram Styles").to_string(), IconId::new("smartArtColors").into()).inline(), |ui| {
         let theme = &theme;
         let g = &g;
         let face = Button::new(tl!("Change\nColors").to_string()).icon(IconId::new("smartArtColors")).arrangement(Arrangement::Stacked);
@@ -110,7 +110,7 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             row.show(ui);
         });
     });
-    row.group(RibbonGroup::new("reset", tl!("Reset").to_string(), IconId::new("resetGraphic").into()), |ui| {
+    row.group(RibbonGroup::new("reset", tl!("Reset").to_string(), IconId::new("resetGraphic").into()).inline(), |ui| {
         Button::command(CommandRef::new("smartArt.reset"))
             .label(tl!("Reset\nGraphic").to_string())
             .icon(IconId::new("resetGraphic"))
@@ -124,7 +124,7 @@ pub(super) fn smart_art_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 /// and its size.
 pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let Some(chart) = wordcraft_engine::cmd::chart::selected_chart(&app.session) else { return };
-    row.group(RibbonGroup::new("chartLayouts", tl!("Chart Layouts").to_string(), IconId::new("chartTitle").into()), |ui| {
+    row.group(RibbonGroup::new("chartLayouts", tl!("Chart Layouts").to_string(), IconId::new("chartTitle").into()).inline(), |ui| {
         let chart = &chart;
         let face = Button::new(tl!("Chart Title").to_string()).icon(IconId::new("chartTitle")).arrangement(Arrangement::Stacked);
         let _ = menu_button(ui, face, tl!("Chart Title").to_string(), None, |ui, _| {
@@ -163,14 +163,14 @@ pub(super) fn chart_design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             }
         });
     });
-    row.group(RibbonGroup::new("data", tl!("Data").to_string(), IconId::new("chartData").into()), |ui| {
+    row.group(RibbonGroup::new("data", tl!("Data").to_string(), IconId::new("chartData").into()).inline(), |ui| {
         Button::command(CommandRef::new("chart.editData"))
             .label(tl!("Edit\nData").to_string())
             .icon(IconId::new("chartData"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("type", tl!("Type").to_string(), IconId::new("changeChartType").into()), |ui| {
+    row.group(RibbonGroup::new("type", tl!("Type").to_string(), IconId::new("changeChartType").into()).inline(), |ui| {
         Button::command(CommandRef::new("chart.type"))
             .label(tl!("Change\nChart Type").to_string())
             .icon(IconId::new("changeChartType"))

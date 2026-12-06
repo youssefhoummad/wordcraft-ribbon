@@ -10,7 +10,7 @@ use craft::ui::menu::MenuItem;
 use craft::ui::text::NumberField;
 
 pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("Create", crate::tl!("Create"), IconId::new("envelope").into()), |ui| {
+    row.group(RibbonGroup::new("Create", crate::tl!("Create"), IconId::new("envelope").into()).inline(), |ui| {
         for (key, label, id) in [("envelope", "Envelopes", "mailings.envelopes"), ("labels", "Labels", "mailings.labels")] {
             Button::command(CommandRef::with_params(id, json!({})))
                 .label(crate::tl!(label))
@@ -19,7 +19,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         }
     });
-    row.group(RibbonGroup::new("Start Mail Merge", crate::tl!("Start Mail Merge"), IconId::new("mailMerge").into()), |ui| {
+    row.group(RibbonGroup::new("Start Mail Merge", crate::tl!("Start Mail Merge"), IconId::new("mailMerge").into()).inline(), |ui| {
         // The kinds of merge document the engine makes, the current one marked.
         menu_button(
             ui,
@@ -69,7 +69,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("Write & Insert Fields", crate::tl!("Write & Insert Fields"), crate::icons::spec("mergeField")), |ui| {
+    row.group(RibbonGroup::new("Write & Insert Fields", crate::tl!("Write & Insert Fields"), crate::icons::spec("mergeField")).inline(), |ui| {
         for (key, label, id) in [
             ("highlightFields", "Highlight\nMerge Fields", "mailings.highlightFields"),
             ("addressBlock", "Address\nBlock", "mailings.addressBlock"),
@@ -103,7 +103,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Preview Results", crate::tl!("Preview Results"), crate::icons::spec("preview")), |ui| {
+    row.group(RibbonGroup::new("Preview Results", crate::tl!("Preview Results"), crate::icons::spec("preview")).inline(), |ui| {
         Button::command(CommandRef::with_params("mailings.preview", json!({})))
             .label(crate::tl!("Preview\nResults"))
             .icon(crate::icons::spec("preview"))
@@ -133,7 +133,7 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 .show(ui);
         });
     });
-    row.group(RibbonGroup::new("Finish", crate::tl!("Finish"), IconId::new("finish").into()), |ui| {
+    row.group(RibbonGroup::new("Finish", crate::tl!("Finish"), IconId::new("finish").into()).inline(), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Finish &\nMerge"))

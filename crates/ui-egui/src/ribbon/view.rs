@@ -16,7 +16,7 @@ use super::{Ui, WordApp, json};
 pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let v = app.session.view.clone();
     let v_source = app.session.md_source.is_some();
-    row.group(RibbonGroup::new("view.views", tl!("Views").to_string(), IconId::new("printLayout").into()), |ui| {
+    row.group(RibbonGroup::new("view.views", tl!("Views").to_string(), IconId::new("printLayout").into()).inline(), |ui| {
         labelled(ui, |ui| {
             Button::command(CommandRef::new("view.readMode"))
                 .label(tl!("Read\nMode").to_string().replace('\n', " ").to_string())
@@ -45,7 +45,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
-    row.group(RibbonGroup::new("view.immersive", tl!("Immersive").to_string(), IconId::new("immersive").into()), |ui| {
+    row.group(RibbonGroup::new("view.immersive", tl!("Immersive").to_string(), IconId::new("immersive").into()).inline(), |ui| {
         Button::command(CommandRef::new("view.focus"))
             .label(tl!("Focus").to_string())
             .icon(IconId::new("focus"))
@@ -57,7 +57,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("view.pageMovement", tl!("Page Movement").to_string(), IconId::new("vertical").into()), |ui| {
+    row.group(RibbonGroup::new("view.pageMovement", tl!("Page Movement").to_string(), IconId::new("vertical").into()).inline(), |ui| {
         Button::command(CommandRef::new("view.vertical"))
             .label(tl!("Vertical").to_string())
             .icon(IconId::new("vertical"))
@@ -80,7 +80,7 @@ pub(super) fn view(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("view.showWhiteSpace", tl!("Show").to_string(), IconId::new("wordcraft.ruler").into()).inline(), |ui| {
         show_toggle(ui, "Hide White Space", "view.hideWhiteSpace", "hideWhiteSpace", v.hide_white_space);
     });
-    row.group(RibbonGroup::new("view.zoom", tl!("Zoom").to_string(), IconId::new("zoom").into()), |ui| {
+    row.group(RibbonGroup::new("view.zoom", tl!("Zoom").to_string(), IconId::new("zoom").into()).inline(), |ui| {
         labelled(ui, |ui| {
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "zoom"})))
                 .label(tl!("Zoom").to_string())
@@ -226,7 +226,7 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let levels: Vec<Entry<u8>> = (1..=BODY).map(|l| Entry::new(l, name(l))).collect();
     let mut shown: Vec<Entry<u8>> = vec![Entry::new(0u8, tl!("All Levels").to_string())];
     shown.extend((1..BODY).map(|l| Entry::new(l, name(l))));
-    row.group(RibbonGroup::new("outlining.tools", tl!("Outline Tools").to_string(), IconId::new("outlinePromote").into()), |ui| {
+    row.group(RibbonGroup::new("outlining.tools", tl!("Outline Tools").to_string(), IconId::new("outlinePromote").into()).inline(), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
                 IconButton::command(IconId::new("outlineTop"), CommandRef::new("outline.promoteToHeading1")).show(ui);
@@ -256,7 +256,7 @@ pub(super) fn outlining(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         });
     });
-    row.group(RibbonGroup::new("outlining.close", tl!("Close").to_string(), IconId::new("closeOutline").into()), |ui| {
+    row.group(RibbonGroup::new("outlining.close", tl!("Close").to_string(), IconId::new("closeOutline").into()).inline(), |ui| {
         Button::command(CommandRef::new("outline.close"))
             .label(tl!("Close\nOutline View").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("closeOutline"))

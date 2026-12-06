@@ -41,7 +41,7 @@ impl ItemSource<usize> for SymbolCells {
 ///
 // PLAN: each menu button's `about` is the command its menu runs; the base's `MenuButtonOptions` ids were not in the bundle.
 pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("Pages", crate::tl!("Pages"), IconId::new("coverPage").into()), |ui| {
+    row.group(RibbonGroup::new("Pages", crate::tl!("Pages"), IconId::new("coverPage").into()).inline(), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             menu_button(
                 ui,
@@ -171,7 +171,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             |ui, _| super::references::toc_items(ui),
         );
     });
-    row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()), |ui| {
+    row.group(RibbonGroup::new("Links", crate::tl!("Links"), IconId::new("wordcraft.link").into()).inline(), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Button::command(CommandRef::with_params("ui.dialog", json!({"name": "link"})))
                 .label(crate::tl!("Link"))
@@ -193,7 +193,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .icon(IconId::new("newComment"))
             .show(ui);
     });
-    row.group(RibbonGroup::new("Header & Footer", crate::tl!("Header & Footer"), IconId::new("header").into()), |ui| {
+    row.group(RibbonGroup::new("Header & Footer", crate::tl!("Header & Footer"), IconId::new("header").into()).inline(), |ui| {
         menu_button(
             ui,
             Button::new(crate::tl!("Header")).icon(IconId::new("header")).tooltip(crate::tl!("Header")).arrangement(Arrangement::Inline),
@@ -247,7 +247,7 @@ pub(super) fn insert(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             },
         );
     });
-    row.group(RibbonGroup::new("Text", crate::tl!("Text"), crate::icons::spec("textBox")), |ui| {
+    row.group(RibbonGroup::new("Text", crate::tl!("Text"), crate::icons::spec("textBox")).inline(), |ui| {
         Button::command(CommandRef::with_params("insert.textBox", json!({})))
             .label(crate::tl!("Text\nBox").to_string().replace('\n', " "))
             .icon(crate::icons::spec("textBox"))

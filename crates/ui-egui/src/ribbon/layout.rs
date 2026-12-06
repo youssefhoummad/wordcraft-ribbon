@@ -158,7 +158,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         },
     );
     row.group(
-        RibbonGroup::new("layout.paragraph", tl!("Paragraph"), IconId::new("alignLeft").into()).launcher(CommandRef::new("para.dialog")),
+        RibbonGroup::new("layout.paragraph", tl!("Paragraph"), IconId::new("alignLeft").into()).inline().launcher(CommandRef::new("para.dialog")),
         |ui| {
             if app.session.doc.para_at(&app.session.sel.focus).is_none() {
                 return;

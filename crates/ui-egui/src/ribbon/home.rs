@@ -29,7 +29,7 @@ pub(super) fn paragraph_tools_label() -> String {
 /// A ribbon group titled `title`, with the Dialog Launcher `launcher` when it has one.
 fn ribbon_group(key: &'static str, title: &str, icon: &'static str, launcher: Option<&str>) -> RibbonGroup<'static> {
     let label = if title == "Paragraph Tools" { paragraph_tools_label() } else { tl!(title).to_string() };
-    let group = RibbonGroup::new(key, label, crate::icons::spec(icon));
+    let group = RibbonGroup::new(key, label, crate::icons::spec(icon)).inline();
     match launcher {
         Some(id) => group.launcher(CommandRef::new(id)),
         None => group,

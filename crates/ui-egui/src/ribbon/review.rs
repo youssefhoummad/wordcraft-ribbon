@@ -12,7 +12,7 @@ use super::{WordApp, json};
 
 /// The Review tab.
 pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
-    row.group(RibbonGroup::new("review.proofing", tl!("Proofing").to_string(), crate::icons::spec("spelling")), |ui| {
+    row.group(RibbonGroup::new("review.proofing", tl!("Proofing").to_string(), crate::icons::spec("spelling")).inline(), |ui| {
         Button::command(CommandRef::new("review.spelling"))
             .label(tl!("Spelling &\nGrammar").to_string().replace('\n', " ").to_string())
             .icon(crate::icons::spec("spelling"))
@@ -49,7 +49,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         let face = Button::new(tl!("Language").to_string()).icon(crate::icons::spec("language")).arrangement(Arrangement::Inline);
         menu_button(ui, face, tl!("Language").to_string(), None, |ui, _| language_menu(ui, app));
     });
-    row.group(RibbonGroup::new("review.comments", tl!("Comments").to_string(), IconId::new("newComment").into()), |ui| {
+    row.group(RibbonGroup::new("review.comments", tl!("Comments").to_string(), IconId::new("newComment").into()).inline(), |ui| {
         Button::command(CommandRef::new("review.newComment"))
             .label(tl!("New\nComment").to_string().replace('\n', " ").to_string())
             .icon(IconId::new("newComment"))
@@ -91,7 +91,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             .show(ui);
     });
     row.group(
-        RibbonGroup::new("review.tracking", tl!("Tracking").to_string(), IconId::new("trackChanges").into()).launcher("review.trackingOptions"),
+        RibbonGroup::new("review.tracking", tl!("Tracking").to_string(), IconId::new("trackChanges").into()).inline().launcher("review.trackingOptions"),
         |ui| {
             ToggleButton::command(CommandRef::new("review.trackChanges"))
                 .label(tl!("Track\nChanges").to_string().replace('\n', " ").to_string())
@@ -119,7 +119,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             });
         },
     );
-    row.group(RibbonGroup::new("review.changes", tl!("Changes").to_string(), IconId::new("accept").into()), |ui| {
+    row.group(RibbonGroup::new("review.changes", tl!("Changes").to_string(), IconId::new("accept").into()).inline(), |ui| {
         SplitButton::<u8>::command(
             CommandRef::new("review.accept"),
             SplitMenu::Body(Box::new(|ui, _| {
@@ -199,7 +199,7 @@ pub(super) fn review(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 /// Developer › Controls: content controls.
 pub(super) fn developer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     let design = app.session.view.design_mode;
-    row.group(RibbonGroup::new("developer.controls", tl!("Controls").to_string(), crate::icons::spec("ccRichText")), |ui| {
+    row.group(RibbonGroup::new("developer.controls", tl!("Controls").to_string(), crate::icons::spec("ccRichText")).inline(), |ui| {
         let rows: [[(&'static str, &str); 3]; 3] = [
             [("ccRichText", "developer.richText"), ("ccPlainText", "developer.plainText"), ("ccPicture", "developer.picture")],
             [("ccGallery", "developer.buildingBlock"), ("ccCheckBox", "developer.checkBox"), ("ccComboBox", "developer.comboBox")],
@@ -228,7 +228,7 @@ pub(super) fn developer(row: &mut RibbonRow<'_>, app: &mut WordApp) {
 
 /// The Help tab.
 pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
-    row.group(RibbonGroup::new("help.help", tl!("Help").to_string(), crate::icons::spec("help")), |ui| {
+    row.group(RibbonGroup::new("help.help", tl!("Help").to_string(), crate::icons::spec("help")).inline(), |ui| {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "about"})))
             .label(tl!("Help").to_string())
             .icon(crate::icons::spec("help"))
@@ -240,7 +240,7 @@ pub(super) fn help(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
             .arrangement(Arrangement::Inline)
             .show(ui);
     });
-    row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), IconId::new("macros").into()), |ui| {
+    row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), IconId::new("macros").into()).inline(), |ui| {
         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "commands"})))
             .label(tl!("Commands").to_string())
             .icon(IconId::new("macros"))

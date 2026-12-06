@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..66ec1d75a 100644
+index 0dc77e840..7712ce32e 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -21,16 +21,26 @@ index 0dc77e840..66ec1d75a 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,9 +377,34 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,9 +377,45 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
 +                                over: Vec::new(),
 +                                spilled: false,
++                                seen: 0,
 +                                popup: None,
                              };
                              body(&mut row, key);
 -                            row.groups
++                            // How many groups the row has, so the last one knows no "..." button follows it.
++                            {
++                                let ctx = row.ui.ctx().clone();
++                                let key = owner.with("group-count");
++                                if ctx.memory(|m| m.data.get_temp::<usize>(key)) != Some(row.seen) {
++                                    ctx.memory_mut(|m| m.data.insert_temp(key, row.seen));
++                                    ctx.request_repaint();
++                                }
++                            }
 +                            let over = std::mem::take(&mut row.over);
 +                            let groups = std::mem::take(&mut row.groups);
 +                            if !over.is_empty() {
@@ -48,6 +58,7 @@ index 0dc77e840..66ec1d75a 100644
 +                                        owner,
 +                                        over: Vec::new(),
 +                                        spilled: false,
++                                        seen: 0,
 +                                        popup: Some(keys.to_vec()),
 +                                    };
 +                                    body(&mut again, key);
@@ -57,7 +68,7 @@ index 0dc77e840..66ec1d75a 100644
                          });
                      chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
                  })
-@@ -431,7 +459,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -431,7 +470,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -80,7 +91,7 @@ index 0dc77e840..66ec1d75a 100644
      }
  }
  
-@@ -448,6 +490,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +501,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -93,7 +104,7 @@ index 0dc77e840..66ec1d75a 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +522,12 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +533,14 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -101,13 +112,15 @@ index 0dc77e840..66ec1d75a 100644
 +    over: Vec<(u64, usize)>,
 +    /// Whether a group has already gone to the "..." button, so every later one follows it, in order.
 +    spilled: bool,
++    /// How many groups the body has offered so far this run (shown or not).
++    seen: usize,
 +    /// Set while the "..." popover runs the body again: the keys of the only groups to show.
 +    popup: Option<Vec<(u64, usize)>>,
  }
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..40b7a5e9b 100644
+index 62f2debcc..d9420238b 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -118,7 +131,7 @@ index 62f2debcc..40b7a5e9b 100644
  use craft_ui::runtime::memory::key_salt;
  use craft_ui::style::TypeRole;
  use egui::{Id, Pos2, Rect, Ui, Vec2};
-@@ -24,12 +25,17 @@ craft_ui::words! {
+@@ -24,6 +25,8 @@ craft_ui::words! {
      pub struct GroupWords {
          /// The launcher name, qualified by its group's title.
          launcher: template "ribbon.launcher" = "{title} settings";
@@ -127,16 +140,7 @@ index 62f2debcc..40b7a5e9b 100644
      }
  }
  
- /// The arrow of a collapsed group's button where the look sets menu arrows: the small filled triangle.
- const COLLAPSED_ARROW: craft_ui::controls::disclosure::DisclosureGlyph = craft_ui::controls::disclosure::DisclosureGlyph::new(1.0);
- 
-+/// The room kept at a row's end for its "..." button.
-+const OVERFLOW_RESERVE: f32 = 100.0;
-+
- /// The levels a group shows at, widest first: the order the row's levelled units report their widths in.
- pub(super) const LEVELS: [GroupLevel; 3] = [GroupLevel::Full, GroupLevel::Compact, GroupLevel::Collapsed];
- 
-@@ -42,14 +48,22 @@ pub struct RibbonGroup<'a> {
+@@ -42,14 +45,22 @@ pub struct RibbonGroup<'a> {
      title: Label,
      icon: IconSpec<'a>,
      launcher: Option<CommandRef>,
@@ -160,7 +164,7 @@ index 62f2debcc..40b7a5e9b 100644
      /// The command of the group's dialog launcher.
      pub fn launcher(mut self, command: impl Into<CommandRef>) -> Self {
          self.launcher = Some(command.into());
-@@ -61,6 +75,19 @@ impl<'a> RibbonGroup<'a> {
+@@ -61,6 +72,19 @@ impl<'a> RibbonGroup<'a> {
      /// line; the room between them fills. A group fills the line of the ribbon's row (`unit`), so every group's title
      /// sits at the foot of the row.
      fn open(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), room: &TitleRoom) {
@@ -180,7 +184,7 @@ index 62f2debcc..40b7a5e9b 100644
          let line = if room.line.is_finite() { room.line.max(0.0) } else { 0.0 };
          let side = match (self.launcher.is_some(), room.icons.untitled) {
              (false, _) => 0.0,
-@@ -128,7 +155,7 @@ impl<'a> RibbonGroup<'a> {
+@@ -128,7 +152,7 @@ impl<'a> RibbonGroup<'a> {
      /// One button with the group's icon and title; its popover holds the content at the full level. A press in a
      /// popup the content opens does not close the popover: the overlay family keeps it open.
      fn collapsed(&self, ui: &mut Ui, add: &mut dyn FnMut(&mut Ui), icons: RibbonLook) {
@@ -189,7 +193,7 @@ index 62f2debcc..40b7a5e9b 100644
          // A look that sets menu arrows (`RibbonLook::arrow`) marks the collapsed group's button as the menu it opens.
          let face = if icons.arrow > 0 { face.trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW)) } else { face };
          let button = face.show(ui);
-@@ -138,7 +165,7 @@ impl<'a> RibbonGroup<'a> {
+@@ -138,7 +162,7 @@ impl<'a> RibbonGroup<'a> {
                  |overrides| {
                      overrides.values.set(GroupLevel::Full);
                      overrides.values.set(ControlPlace::Ribbon);
@@ -198,7 +202,7 @@ index 62f2debcc..40b7a5e9b 100644
                  },
                  |ui| {
                      Row::new().show(ui, |ui, _| add(ui));
-@@ -203,9 +230,14 @@ impl RibbonRow<'_> {
+@@ -203,9 +227,14 @@ impl RibbonRow<'_> {
          let mut shown = None;
          let room = TitleRoom { line: self.title_line, launcher_side: self.launcher_side, icons: self.icons, launcher: self.launcher.clone() };
          // A scrolling fit offers the row the full level alone, so no group gives up its labels for room.
@@ -216,7 +220,7 @@ index 62f2debcc..40b7a5e9b 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,6 +247,84 @@ impl RibbonRow<'_> {
+@@ -215,15 +244,110 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -233,7 +237,15 @@ index 62f2debcc..40b7a5e9b 100644
 +        });
 +        let used = used.max(reach);
 +        let known = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(width_key));
-+        let window_room = self.ui.ctx().content_rect().width() - 24.0;
++        // The room the groups have, from the row's start edge to the view's far edge (never more than the window).
++        let exact_room = if rtl { body.max.x - view.min.x } else { view.max.x - body.min.x };
++        let window_room = exact_room.min(self.ui.ctx().content_rect().width() - 4.0).max(0.0);
++        // The groups this run has offered, this one included, and whether it is the row's last (no "..." button after it).
++        let index = self.seen;
++        self.seen += 1;
++        let total = self.ui.ctx().memory(|m| m.data.get_temp::<usize>(self.owner.with("group-count"))).unwrap_or(0);
++        let is_last = total > 0 && index + 1 == total;
++        let button_w = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(Id::new("ribbon-overflow-w"))).unwrap_or(56.0).clamp(24.0, 120.0);
 +        if simple && let Some(popup) = &self.popup {
 +            // Inside the "..." popover: only the groups that did not fit, each at its simple level.
 +            let Some(&(_, kept)) = popup.iter().find(|(key, _)| *key == group.key) else {
@@ -269,7 +281,11 @@ index 62f2debcc..40b7a5e9b 100644
 +        let crowded = if simple && !group.pinned && !item_widths.is_empty() && item_widths.iter().any(|w| *w > 0.0) {
 +            // What the group takes beyond its items' own widths (gaps, padding, separator), as last drawn.
 +            let overhead = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(id.with("item-overhead"))).unwrap_or(0.0);
-+            let room_left = window_room - used - OVERFLOW_RESERVE - 8.0 - overhead;
++            // Room for this group's items: all the room left when it is the row's last group and everything fits (no "..."
++            // button follows), else less the button the rest will need.
++            let free = window_room - used - overhead - 4.0;
++            let total_items: f32 = item_widths.iter().sum();
++            let room_left = if is_last && !self.spilled && total_items <= free { free } else { free - button_w - 6.0 };
 +            let mut sum = 0.0;
 +            let fit = item_widths.iter().take_while(|w| {
 +                sum += **w;
@@ -284,7 +300,7 @@ index 62f2debcc..40b7a5e9b 100644
 +                false
 +            }
 +        } else {
-+            simple && !group.pinned && (self.spilled || known.is_some_and(|w| used + w + OVERFLOW_RESERVE > window_room))
++            simple && !group.pinned && (self.spilled || known.is_some_and(|w| used + w + if is_last { 0.0 } else { button_w + 6.0 } > window_room))
 +        };
 +        if crowded {
 +            self.spilled = true;
@@ -301,16 +317,26 @@ index 62f2debcc..40b7a5e9b 100644
          levelled_unit(self.ui, id, levels, |ui, at| {
              let unit = ui.max_rect();
              let first = first.unwrap_or(unit);
-@@ -223,7 +333,7 @@ impl RibbonRow<'_> {
-             if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
-                 ui.set_clip_rect(Rect::NOTHING);
+-            let (start, end) = if rtl { (body.max.x - extent, first.max.x) } else { (first.min.x, body.min.x + extent) };
+-            let slots = (if start < view.min.x - 0.5 { chevron } else { 0.0 }, if end > view.max.x + 0.5 { chevron } else { 0.0 });
+-            if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
+-                ui.set_clip_rect(Rect::NOTHING);
++            // A one-line row shows a group whole or sends it to the "..." button; the edge clip (which leaves the
++            // group its room while hiding it) is for the scrolling fits alone, or the "..." button would land past a
++            // group nobody sees, away from the last shown one.
++            if !simple {
++                let (start, end) = if rtl { (body.max.x - extent, first.max.x) } else { (first.min.x, body.min.x + extent) };
++                let slots = (if start < view.min.x - 0.5 { chevron } else { 0.0 }, if end > view.max.x + 0.5 { chevron } else { 0.0 });
++                if unit.min.x < view.min.x + slots.0 - 0.5 || unit.max.x > view.max.x - slots.1 + 0.5 {
++                    ui.set_clip_rect(Rect::NOTHING);
++                }
              }
 -            let level = LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed);
 +            let level = if simple { if group.inline { GroupLevel::Compact } else { GroupLevel::Collapsed } } else { LEVELS.get(at).copied().unwrap_or(GroupLevel::Collapsed) };
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +343,84 @@ impl RibbonRow<'_> {
+@@ -233,13 +357,93 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
@@ -364,6 +390,15 @@ index 62f2debcc..40b7a5e9b 100644
 +    let title: Label = Env::of(ui).words::<GroupWords>().more.clone().into();
 +    let face = Button::new("\u{2026}").arrangement(Arrangement::Inline).trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW));
 +    let button = face.show(ui);
++    {
++        // The button's real width: the row reserves no more than this for it.
++        let ctx = ui.ctx().clone();
++        let width = button.response.rect.width();
++        if width > 1.0 && ctx.memory(|m| m.data.get_temp::<f32>(Id::new("ribbon-overflow-w"))).is_none_or(|w| (w - width).abs() > 0.5) {
++            ctx.memory_mut(|m| m.data.insert_temp(Id::new("ribbon-overflow-w"), width));
++            ctx.request_repaint();
++        }
++    }
 +    Popover::new(title, Bind::kept()).overlay(|overlay| overlay.opened_by(&button.response, Trigger::Click)).show(ui, |ui, _| {
 +        with_env(
 +            ui,
@@ -822,7 +857,7 @@ index 35dfddf52..035200225 100644
          };
          ui.draw().rule(RuleKind::Divider, from, to);
 diff --git a/crates/ui-widgets/src/tabs/tab.rs b/crates/ui-widgets/src/tabs/tab.rs
-index 0f9698483..e259f9654 100644
+index 0f9698483..35044ff06 100644
 --- a/crates/ui-widgets/src/tabs/tab.rs
 +++ b/crates/ui-widgets/src/tabs/tab.rs
 @@ -37,6 +37,8 @@ pub enum TabRole {
@@ -834,7 +869,25 @@ index 0f9698483..e259f9654 100644
  }
  
  /// What a tab's own parts report, besides what the collection reads from the pointer.
-@@ -440,7 +442,11 @@ impl Component for Tab<'_> {
+@@ -104,6 +106,8 @@ struct Sizes {
+     text_only: bool,
+     /// Whether the label stands in the middle of the tab's height: a ribbon tab, whose strip is a bar.
+     middle: bool,
++    /// Extra room under the label of a middle tab, so the text does not sit tight on the tab's foot or underline.
++    bottom: f32,
+ }
+ 
+ /// The look of a tab.
+@@ -348,7 +352,7 @@ impl<'a> Tab<'a> {
+         let label_width = label_natural.min((band.width() - marks - detail_gap - detail_natural).max(0.0));
+         let detail_width = detail_natural.min((band.width() - marks - label_width - detail_gap).max(0.0));
+         let line = |rect: Rect, height: f32| {
+-            let top = if sizes.text_only && !sizes.middle { content.top() } else { content.center().y - height / 2.0 };
++            let top = if sizes.text_only && !sizes.middle { content.top() } else { content.center().y - height / 2.0 - sizes.bottom / 2.0 };
+             Rect::from_x_y_ranges(rect.x_range(), top..=top + height)
+         };
+         let (label, rest) = flow.take_start(label_width);
+@@ -440,7 +444,11 @@ impl Component for Tab<'_> {
          let panel = colors.surface.panel;
          let hover = c(colors.state.hover);
          let shrinking = key.kind.shrinks_in(cx.env::<super::DocumentTabLook>());
@@ -847,7 +900,7 @@ index 0f9698483..e259f9654 100644
              Stateful::new(c(clear)).off(States::new(c(clear), hover, c(clear), c(clear))).on(States::new(c(clear), c(clear), c(clear), c(clear)))
          } else if text_only {
              Stateful::new(c(clear))
-@@ -467,7 +473,9 @@ impl Component for Tab<'_> {
+@@ -467,7 +475,9 @@ impl Component for Tab<'_> {
              }
          });
          let fill = if pill.is_some() { Stateful::new(c(clear)) } else { fill };
@@ -858,7 +911,7 @@ index 0f9698483..e259f9654 100644
              SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.sm))
          } else if shrinking {
              // Rounded at the top only: the tab stands on the bar under it.
-@@ -481,6 +489,7 @@ impl Component for Tab<'_> {
+@@ -481,6 +491,7 @@ impl Component for Tab<'_> {
              Stateful::new(c(off)).off(States::new(c(off), c(off), c(off), disabled)).on(States::new(c(on), c(on), c(on), disabled))
          };
          let label_ink = match (ribbon, key.role) {
@@ -866,3 +919,11 @@ index 0f9698483..e259f9654 100644
              (true, TabRole::Contextual) => ink(colors.accent.text, colors.accent.text),
              // A ribbon look may rest its tabs in the normal text colour (`RibbonLook::tabs`).
              (true, _) if cx.env::<crate::buttons::RibbonLook>().tab_ink => ink(colors.text.normal, colors.accent.text),
+@@ -499,6 +510,7 @@ impl Component for Tab<'_> {
+             indicator: stroke.thick,
+             text_only,
+             middle: ribbon,
++            bottom: if ribbon { space.gap.tight } else { 0.0 },
+         };
+         let marker = MarkerStyle::of(cx);
+         TabStyle {
