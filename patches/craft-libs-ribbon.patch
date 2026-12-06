@@ -120,7 +120,7 @@ index 0dc77e840..7712ce32e 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..d9420238b 100644
+index 62f2debcc..4e4aa86de 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -336,7 +336,7 @@ index 62f2debcc..d9420238b 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +357,93 @@ impl RibbonRow<'_> {
+@@ -233,13 +357,101 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
@@ -389,7 +389,15 @@ index 62f2debcc..d9420238b 100644
 +pub(super) fn overflow_button(ui: &mut Ui, keys: Vec<(u64, usize)>, icons: RibbonLook, fill: &mut dyn FnMut(&mut Ui, &[(u64, usize)])) {
 +    let title: Label = Env::of(ui).words::<GroupWords>().more.clone().into();
 +    let face = Button::new("\u{2026}").arrangement(Arrangement::Inline).trailing_icon(IconSpec::glyph(&COLLAPSED_ARROW));
-+    let button = face.show(ui);
++    // The row's flat ribbon look, as every other button in it wears: without it the button draws framed.
++    let button = with_env(
++        ui,
++        |overrides| {
++            overrides.values.set(ControlPlace::Ribbon);
++            overrides.values.set(icons);
++        },
++        |ui| face.show(ui),
++    );
 +    {
 +        // The button's real width: the row reserves no more than this for it.
 +        let ctx = ui.ctx().clone();
