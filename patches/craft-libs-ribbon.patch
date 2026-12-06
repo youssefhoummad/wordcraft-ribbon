@@ -959,7 +959,7 @@ index 35dfddf52..035200225 100644
          };
          ui.draw().rule(RuleKind::Divider, from, to);
 diff --git a/crates/ui-widgets/src/tabs/tab.rs b/crates/ui-widgets/src/tabs/tab.rs
-index 0f9698483..35044ff06 100644
+index 0f9698483..b95d510d3 100644
 --- a/crates/ui-widgets/src/tabs/tab.rs
 +++ b/crates/ui-widgets/src/tabs/tab.rs
 @@ -37,6 +37,8 @@ pub enum TabRole {
@@ -980,7 +980,16 @@ index 0f9698483..35044ff06 100644
  }
  
  /// The look of a tab.
-@@ -348,7 +352,7 @@ impl<'a> Tab<'a> {
+@@ -162,6 +166,8 @@ struct Pill {
+     fill: Stateful<StyleColor>,
+     radius: egui::CornerRadius,
+     height: f32,
++    /// Room cut from the top of the band (the File tab's box stands short of the bar's top edge).
++    trim_top: f32,
+ }
+ 
+ /// `text` as a run of the label: in the role's semibold face where the look sets the label strong.
+@@ -348,7 +354,7 @@ impl<'a> Tab<'a> {
          let label_width = label_natural.min((band.width() - marks - detail_gap - detail_natural).max(0.0));
          let detail_width = detail_natural.min((band.width() - marks - label_width - detail_gap).max(0.0));
          let line = |rect: Rect, height: f32| {
@@ -989,7 +998,7 @@ index 0f9698483..35044ff06 100644
              Rect::from_x_y_ranges(rect.x_range(), top..=top + height)
          };
          let (label, rest) = flow.take_start(label_width);
-@@ -440,7 +444,11 @@ impl Component for Tab<'_> {
+@@ -440,7 +446,11 @@ impl Component for Tab<'_> {
          let panel = colors.surface.panel;
          let hover = c(colors.state.hover);
          let shrinking = key.kind.shrinks_in(cx.env::<super::DocumentTabLook>());
@@ -1002,9 +1011,18 @@ index 0f9698483..35044ff06 100644
              Stateful::new(c(clear)).off(States::new(c(clear), hover, c(clear), c(clear))).on(States::new(c(clear), c(clear), c(clear), c(clear)))
          } else if text_only {
              Stateful::new(c(clear))
-@@ -467,7 +475,9 @@ impl Component for Tab<'_> {
+@@ -464,10 +474,18 @@ impl Component for Tab<'_> {
+                     .on(States::new(control, control, control, control)),
+                 radius: UiTokens::corner(tokens.shape.radius.control),
+                 height: size.control.sm,
++                trim_top: 0.0,
              }
          });
++        let pill = if file_tab {
++            Some(Pill { fill: fill.clone(), radius: UiTokens::corner(tokens.shape.radius.control), height: f32::MAX, trim_top: 6.0 })
++        } else {
++            pill
++        };
          let fill = if pill.is_some() { Stateful::new(c(clear)) } else { fill };
 -        let surface = if ribbon {
 +        let surface = if file_tab {
@@ -1013,7 +1031,7 @@ index 0f9698483..35044ff06 100644
              SurfaceLook::new(fill).radius(UiTokens::corner(tokens.shape.radius.sm))
          } else if shrinking {
              // Rounded at the top only: the tab stands on the bar under it.
-@@ -481,6 +491,7 @@ impl Component for Tab<'_> {
+@@ -481,6 +499,7 @@ impl Component for Tab<'_> {
              Stateful::new(c(off)).off(States::new(c(off), c(off), c(off), disabled)).on(States::new(c(on), c(on), c(on), disabled))
          };
          let label_ink = match (ribbon, key.role) {
@@ -1021,7 +1039,7 @@ index 0f9698483..35044ff06 100644
              (true, TabRole::Contextual) => ink(colors.accent.text, colors.accent.text),
              // A ribbon look may rest its tabs in the normal text colour (`RibbonLook::tabs`).
              (true, _) if cx.env::<crate::buttons::RibbonLook>().tab_ink => ink(colors.text.normal, colors.accent.text),
-@@ -499,6 +510,7 @@ impl Component for Tab<'_> {
+@@ -499,6 +518,7 @@ impl Component for Tab<'_> {
              indicator: stroke.thick,
              text_only,
              middle: ribbon,
@@ -1029,3 +1047,16 @@ index 0f9698483..35044ff06 100644
          };
          let marker = MarkerStyle::of(cx);
          TabStyle {
+@@ -642,7 +662,11 @@ impl Component for Tab<'_> {
+             draw.edge_rule(RuleKind::Divider, rect, RectSide::end(cx.flow.is_rtl()));
+         }
+         if let Some(pill) = &style.pill {
+-            let band = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), pill.height.min(rect.height())));
++            let band = if pill.trim_top > 0.0 {
++                Rect::from_min_max(Pos2::new(rect.min.x, rect.min.y + pill.trim_top), rect.max)
++            } else {
++                Rect::from_center_size(rect.center(), Vec2::new(rect.width(), pill.height.min(rect.height())))
++            };
+             draw.fill(&PaintShape::Rect(band, pill.radius), cx.resolve(&pill.fill));
+         }
+         if let (Some(color), true) = (style.indicator, selected) {
