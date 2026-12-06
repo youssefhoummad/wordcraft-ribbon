@@ -10,7 +10,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      WORDCRAFT_VERSION: 0.20.1-ribbon.4
+      WORDCRAFT_VERSION: 0.20.1-ribbon.5
     steps:
       - uses: actions/checkout@v4
       - name: Fetch craft-libs at the pinned revision and apply the ribbon patch
@@ -44,19 +44,19 @@ jobs:
           Copy-Item LICENSE-MIT,LICENSE-APACHE,NOTICE,ATTRIBUTION.md dist/WordCraft-ribbon-trial/
           Copy-Item crates/ui-egui/icons/microsoft/LICENSE dist/WordCraft-ribbon-trial/Microsoft-Fluent-LICENSE.txt
           @"
-          WordCraft 0.20.1-ribbon.4 trial, Windows x64
+          WordCraft 0.20.1-ribbon.5 trial, Windows x64
           Source commit: $env:GITHUB_SHA
           Extract the entire folder, then open wordcraft.exe.
           This is an unsigned custom build, not a Microsoft product.
           Built on upstream WordCraft v0.20.0 (72798d3d, 2026-12-04). Includes original Microsoft Fluent SVGs, single-row Home controls and ungrouped tab options.
           Exact parity with current Word for the web is NOT verified.
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
-          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.20.1-ribbon.4-windows-x64.zip
-          Get-FileHash dist/WordCraft-0.20.1-ribbon.4-windows-x64.zip -Algorithm SHA256 | Format-List
+          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip
+          Get-FileHash dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: dist/WordCraft-0.20.1-ribbon.4-windows-x64.zip
+          path: dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
         continue-on-error: true
@@ -64,7 +64,26 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-16 dist/WordCraft-0.20.1-ribbon.4-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.20.1-ribbon.4 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft v0.20.1 (f2e6403b) with the one-line ribbon. Changes since ribbon.3: overflowing groups now collapse item by item (last item first) instead of all at once; the ... overflow button is flat, unframed, and sits right next to the last visible button; extra bottom margin under all tab labels including the File accent box; the Style Sets and Table Styles dropdowns are now vertical lists with wide rectangular previews. Known issue: on the Layout tab, at window widths between about 975 and 1225 px the ... button can still be misplaced (fix in progress); at your usual ~1280 px width this does not occur. Checked on Linux CI screenshots only, so please retest on Windows and send a screenshot with the window width if anything is off. Source commit: $GITHUB_SHA. Unsigned custom build; extract the ZIP and run wordcraft.exe."
+          gh release create ribbon-trial-17 dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.20.1-ribbon.5 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft v0.20.1 (f2e6403b) with the one-line ribbon. Changes since ribbon.4: the ... overflow button now always shows next to the last visible group on every tab at every window width (hidden items no longer leave an empty gap that pushed it off the edge); controls fold one at a time; Layout Paragraph group folds as a whole group; the File box is shorter at the top. Checked on Linux CI screenshots of all tabs from 1700 down to 850 px wide, so please retest on Windows and send a screenshot with the window width if anything is off. Source commit: $env:GITHUB_SHA
+          Extract the entire folder, then open wordcraft.exe.
+          This is an unsigned custom build, not a Microsoft product.
+          Built on upstream WordCraft v0.20.0 (72798d3d, 2026-12-04). Includes original Microsoft Fluent SVGs, single-row Home controls and ungrouped tab options.
+          Exact parity with current Word for the web is NOT verified.
+          "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
+          Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip
+          Get-FileHash dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wordcraft-windows-zip
+          path: dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip
+          compression-level: 0
+      - name: Publish private trial release
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create ribbon-trial-17 dist/WordCraft-0.20.1-ribbon.5-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.20.1-ribbon.5 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft v0.20.1 (f2e6403b) with the one-line ribbon. Changes since ribbon.3: overflowing groups now collapse item by item (last item first) instead of all at once; the ... overflow button is flat, unframed, and sits right next to the last visible button; extra bottom margin under all tab labels including the File accent box; the Style Sets and Table Styles dropdowns are now vertical lists with wide rectangular previews. Known issue: on the Layout tab, at window widths between about 975 and 1225 px the ... button can still be misplaced (fix in progress); at your usual ~1280 px width this does not occur. Checked on Linux CI screenshots only, so please retest on Windows and send a screenshot with the window width if anything is off. Source commit: $GITHUB_SHA. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows

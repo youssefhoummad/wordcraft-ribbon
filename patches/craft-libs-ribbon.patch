@@ -196,7 +196,7 @@ index b11c1a0c9..be7b106b8 100644
          let Some(result) = shown else { return };
          if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..28a67901c 100644
+index 62f2debcc..f823fe5fe 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -296,7 +296,7 @@ index 62f2debcc..28a67901c 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,15 +244,135 @@ impl RibbonRow<'_> {
+@@ -215,15 +244,129 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -381,12 +381,6 @@ index 62f2debcc..28a67901c 100644
 +        } else {
 +            simple && !group.pinned && (self.spilled || known.is_some_and(|w| used + w + if is_last { 0.0 } else { button_w + 6.0 } > window_room))
 +        };
-+        {
-+            eprintln!("GATE2 group={:?} sizing={} known={:?} widths={:?} learnt_over={:.1} used={:.1} room={:.1} button_w={:.1} kept={:?} crowded={}",
-+                group.key, self.ui.is_sizing_pass(), known, item_widths,
-+                self.ui.ctx().memory(|m| m.data.get_temp::<f32>(id.with("item-overhead"))).unwrap_or(0.0),
-+                used, window_room, button_w, kept, crowded);
-+        }
 +        // A sizing sweep measures the unit's width for the row to give it back in the real pass; it has no row position to
 +        // judge the fold by (nothing is used yet), so it measures the group at the fold the last real pass chose. Without
 +        // this the real pass is given the whole group's room and the hidden items leave a gap before the "..." button.
@@ -437,7 +431,7 @@ index 62f2debcc..28a67901c 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +382,107 @@ impl RibbonRow<'_> {
+@@ -233,13 +376,103 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
@@ -504,7 +498,6 @@ index 62f2debcc..28a67901c 100644
 +    {
 +        // The button's real width: the row reserves no more than this for it.
 +        let ctx = ui.ctx().clone();
-+        eprintln!("GATE2-BTN rect={:?} clip={:?} sizing={}", button.response.rect, ui.clip_rect(), ui.is_sizing_pass());
 +        let width = button.response.rect.width();
 +        if width > 1.0 && ctx.memory(|m| m.data.get_temp::<f32>(Id::new("ribbon-overflow-w"))).is_none_or(|w| (w - width).abs() > 0.5) {
 +            ctx.memory_mut(|m| m.data.insert_temp(Id::new("ribbon-overflow-w"), width));
@@ -533,9 +526,6 @@ index 62f2debcc..28a67901c 100644
 +    item_gate::begin(&ctx, ui.layer_id(), hide);
 +    add(ui);
 +    let widths = item_gate::end(&ctx);
-+    if store.is_some() && !ui.is_sizing_pass() {
-+        eprintln!("GATE2-STORE key={:?} measured={:?}", store, widths);
-+    }
 +    let (Some(key), false) = (store, ui.is_sizing_pass()) else { return };
 +    let mut old = ctx.memory(|m| m.data.get_temp::<Vec<f32>>(key)).unwrap_or_default();
 +    old.resize(widths.len(), 0.0);
