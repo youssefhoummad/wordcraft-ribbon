@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..7712ce32e 100644
+index 0dc77e840..d05916878 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -21,7 +21,7 @@ index 0dc77e840..7712ce32e 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,9 +377,45 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,11 +377,51 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
@@ -66,9 +66,16 @@ index 0dc77e840..7712ce32e 100644
 +                            }
 +                            groups
                          });
-                     chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
+-                    chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
++                    // A one-line row folds what does not fit into its "..." button instead of scrolling, so it has no
++                    // edge chevrons; a measured group can leave a phantom rect past the edge that would show one.
++                    if !simple {
++                        chevrons(ui, row.output.id, row.output.rect, &row.inner.unwrap_or_default(), chevron);
++                    }
                  })
-@@ -431,7 +470,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+                 .inner;
+         })
+@@ -431,7 +474,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -91,7 +98,7 @@ index 0dc77e840..7712ce32e 100644
      }
  }
  
-@@ -448,6 +501,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +505,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -104,7 +111,7 @@ index 0dc77e840..7712ce32e 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +533,14 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +537,14 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
