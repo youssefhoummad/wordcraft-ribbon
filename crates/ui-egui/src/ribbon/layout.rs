@@ -2,7 +2,7 @@ use craft::behavior::{ColumnWidth, IconId};
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::theme::ControlSize;
 use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Sizing};
 use craft::ui::display::{Divider, Text};
 use craft::ui::layout_components::{Grid, Row, Stack};
 use craft::ui::menu::MenuItem;
@@ -174,13 +174,13 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             // fields, rows close together, and a wider gap before the Spacing column. Indents show two decimals ("0.00").
             // Each header takes the first of the ribbon's three small rows and the fields, as tall as the small
             // buttons, the other two, so they line up with the small buttons beside them (`heading_row`).
-            Row::new().gap(Gap::Section).show(ui, |ui, _| {
+            Row::new().gap(Gap::Item).show(ui, |ui, _| {
                 Stack::new().gap(Gap::None).show(ui, |ui, _| {
                     heading_row(ui, caption("Indent"));
                     Grid::new(&PARAGRAPH_GRID).gap(Gap::Tight).show(ui, |ui, _| {
                         caption("Left:").show(ui);
                         let field = NumberField::length(tl!("Left"), Bind::bound(&mut left), lengths).range(-792.0..=1584.0).fixed_decimals(2);
-                        let out = field.size(ControlSize::Md).show(ui);
+                        let out = field.size(ControlSize::Md).sizing(Sizing::Content).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
                                 let _ = app.run("para.indents", json!({"left": pt}));
@@ -188,7 +188,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         });
                         caption("Right:").show(ui);
                         let field = NumberField::length(tl!("Right"), Bind::bound(&mut right), lengths).range(-792.0..=1584.0).fixed_decimals(2);
-                        let out = field.size(ControlSize::Md).show(ui);
+                        let out = field.size(ControlSize::Md).sizing(Sizing::Content).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
                                 let _ = app.run("para.indents", json!({"right": pt}));
@@ -201,7 +201,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                     Grid::new(&PARAGRAPH_GRID).gap(Gap::Tight).show(ui, |ui, _| {
                         caption("Before:").show(ui);
                         let field = NumberField::new(tl!("Before"), Bind::bound(&mut before)).unit_kind(UnitKind::Points).range(0.0..=1584.0);
-                        let out = field.size(ControlSize::Md).show(ui);
+                        let out = field.size(ControlSize::Md).sizing(Sizing::Content).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
                                 let _ = app.run("para.spacing", json!({"before": pt}));
@@ -209,7 +209,7 @@ pub(super) fn layout(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         });
                         caption("After:").show(ui);
                         let field = NumberField::new(tl!("After"), Bind::bound(&mut after)).unit_kind(UnitKind::Points).range(0.0..=1584.0);
-                        let out = field.size(ControlSize::Md).show(ui);
+                        let out = field.size(ControlSize::Md).sizing(Sizing::Content).show(ui);
                         apply_edits(app, out.edit.events, |app, v: Option<f64>| {
                             if let Some(pt) = v {
                                 let _ = app.run("para.spacing", json!({"after": pt}));
