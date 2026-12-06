@@ -771,10 +771,10 @@ index 149d6daac..c242104c5 100644
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
 diff --git a/crates/ui-contract/src/runtime/item_gate.rs b/crates/ui-contract/src/runtime/item_gate.rs
 new file mode 100644
-index 000000000..df8e33f1e
+index 000000000..175836f75
 --- /dev/null
 +++ b/crates/ui-contract/src/runtime/item_gate.rs
-@@ -0,0 +1,232 @@
+@@ -0,0 +1,234 @@
 +//! The ribbon's item gate: a one-line ribbon group shows only some of its controls in the row, and the rest in the
 +//! "..." popover, so a narrow window loses one control at a time rather than a whole group.
 +//!
@@ -860,8 +860,9 @@ index 000000000..df8e33f1e
 +        Hide::Before(n) => item < n && !user,
 +    };
 +    gate.busy = true;
++    let (group, popup) = (gate.group, matches!(gate.hide, Hide::Before(_)));
 +    ctx.data_mut(|d| d.insert_temp(key(), gate));
-+    Some(Entry { hide, item, caption, group: gate.group, popup: matches!(gate.hide, Hide::Before(_)) })
++    Some(Entry { hide, item, caption, group, popup })
 +}
 +
 +/// The leaf of `entry` is done; `width` is what it took in the row when it showed.
@@ -979,9 +980,10 @@ index 000000000..df8e33f1e
 +
 +/// Sets (or clears) the item the open ribbon context menu is for.
 +pub fn set_menu_target(ctx: &Context, target: Option<ItemTarget>) {
-+    ctx.data_mut(|d| match target {
-+        Some(t) => d.insert_temp(target_key(), t),
-+        None => {
++    ctx.data_mut(|d| {
++        if let Some(t) = target {
++            d.insert_temp(target_key(), t);
++        } else {
 +            d.remove::<ItemTarget>(target_key());
 +        }
 +    });
