@@ -196,7 +196,7 @@ index b11c1a0c9..be7b106b8 100644
          let Some(result) = shown else { return };
          if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..8d0e61fe0 100644
+index 62f2debcc..449f7408f 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -415,7 +415,7 @@ index 62f2debcc..8d0e61fe0 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +360,101 @@ impl RibbonRow<'_> {
+@@ -233,13 +360,103 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
@@ -450,8 +450,10 @@ index 62f2debcc..8d0e61fe0 100644
 +            }
 +        }
 +        if inline_drawn && let Some(rect) = shown {
++            // Learnt from a real pass only, like the item overhead: a sizing pass can report a probe's empty rect,
++            // and a zero here takes the group's room reservation with it (the "..." button lands past the edge).
 +            let ctx = self.ui.ctx().clone();
-+            if (known.unwrap_or(0.0) - rect.width()).abs() > 0.5 {
++            if !self.ui.is_sizing_pass() && rect.width() > 1.0 && (known.unwrap_or(0.0) - rect.width()).abs() > 0.5 {
 +                ctx.memory_mut(|m| m.data.insert_temp(width_key, rect.width()));
 +                ctx.request_repaint();
 +            }
