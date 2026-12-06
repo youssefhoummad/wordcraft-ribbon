@@ -127,19 +127,20 @@ index 0dc77e840..d05916878 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/gallery.rs b/crates/menu/src/ribbon/gallery.rs
-index b11c1a0c9..bf3ddacd1 100644
+index b11c1a0c9..be7b106b8 100644
 --- a/crates/menu/src/ribbon/gallery.rs
 +++ b/crates/menu/src/ribbon/gallery.rs
-@@ -22,7 +22,7 @@ use craft_ui::primitives::{ContentPainterCx, HAlign, PaintShape, TextRun};
+@@ -22,7 +22,8 @@ use craft_ui::primitives::{ContentPainterCx, HAlign, PaintShape, TextRun};
  use craft_ui::runtime::env::Label;
  use craft_ui::runtime::focus::KeyUse;
  use craft_ui::style::{ComponentStyle, Flags, FocusLook, GlyphRole, StyleColor, StyleCx, TypeRole};
 -use craft_ui::tile_grid::{CaptionPlace, Tile, TileGrid};
++use craft_ui::contract::Sizing;
 +use craft_ui::tile_grid::{CaptionPlace, ColumnRule, Tile, TileGrid};
  use egui::{ColorImage, CornerRadius, Rect, Response, Ui, Vec2};
  
  use super::GroupLevel;
-@@ -94,6 +94,20 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
+@@ -94,6 +95,20 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
      menu: Option<ContextMenuRequest<K>>,
  }
  
@@ -160,7 +161,7 @@ index b11c1a0c9..bf3ddacd1 100644
  /// The remembered state of a gallery while it is shown.
  #[derive(Clone, Default)]
  struct State {
-@@ -343,18 +357,21 @@ impl ItemSource<usize> for Indexes {}
+@@ -343,18 +358,22 @@ impl ItemSource<usize> for Indexes {}
  struct GridResult {
      picked: Option<usize>,
      menu: Option<(usize, egui::Pos2)>,
@@ -174,7 +175,8 @@ index b11c1a0c9..bf3ddacd1 100644
      let selection = Selection::new(current.into_iter().collect(), current, current);
      let grid = TileGrid::<usize>::new(label.clone()).select(SelectMode::Single).selection(Bind::given(selection));
 +    // A drop-down's list is one column of wide tiles, an item under the last, as tall as its items: the menu scrolls.
-+    let grid = if list { grid.column_rule(ColumnRule::Exactly(1)).thumb_size(size).natural_height(true) } else { grid };
++    // It is as wide as its one card (`Sizing::Content`): filling the menu would stretch every tile to its width.
++    let grid = if list { grid.sizing(Sizing::Content).column_rule(ColumnRule::Exactly(1)).card_columns(1).thumb_size(size).natural_height(true) } else { grid };
      let out = grid.show_items(ui, &Indexes(items.len()), &mut |key, _| match items.get(*key) {
          Some(item) => Tile::new(item.label.clone()).picture(aspect, item.face.picture(aspect, size)),
          None => Tile::new(Label::default()),
@@ -184,7 +186,7 @@ index b11c1a0c9..bf3ddacd1 100644
      for event in out.response.events {
          match event {
              CollectionEvent::Activate(key) => result.picked = Some(key),
-@@ -679,7 +696,7 @@ impl<K: Clone + Eq + Hash + Send + Sync + 'static> Component for Gallery<'_, K>
+@@ -679,7 +698,7 @@ impl<K: Clone + Eq + Hash + Send + Sync + 'static> Component for Gallery<'_, K>
                  (**body)(ui, body_cx);
                  GridResult::default()
              }
