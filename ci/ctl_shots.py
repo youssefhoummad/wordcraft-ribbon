@@ -106,7 +106,7 @@ for n, y in enumerate((84, 90)):
 # Gallery dropdowns stack their previews: one wide tile under the last (Design's Style Sets, Table Design's Styles).
 call("ui.tab", {"tab": "Design"})
 time.sleep(1)
-call("ui.click", {"x": 1315, "y": 88, "coordinates": "screen"})
+call("ui.click", {"x": 1434, "y": 88, "coordinates": "screen"})
 time.sleep(1)
 shot("gallery-list-stylesets")
 call("ui.key", {"key": "Escape"})

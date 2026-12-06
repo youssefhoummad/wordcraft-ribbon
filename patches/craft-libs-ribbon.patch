@@ -120,9 +120,18 @@ index 0dc77e840..7712ce32e 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/gallery.rs b/crates/menu/src/ribbon/gallery.rs
-index b11c1a0c9..474bddb0d 100644
+index b11c1a0c9..bf3ddacd1 100644
 --- a/crates/menu/src/ribbon/gallery.rs
 +++ b/crates/menu/src/ribbon/gallery.rs
+@@ -22,7 +22,7 @@ use craft_ui::primitives::{ContentPainterCx, HAlign, PaintShape, TextRun};
+ use craft_ui::runtime::env::Label;
+ use craft_ui::runtime::focus::KeyUse;
+ use craft_ui::style::{ComponentStyle, Flags, FocusLook, GlyphRole, StyleColor, StyleCx, TypeRole};
+-use craft_ui::tile_grid::{CaptionPlace, Tile, TileGrid};
++use craft_ui::tile_grid::{CaptionPlace, ColumnRule, Tile, TileGrid};
+ use egui::{ColorImage, CornerRadius, Rect, Response, Ui, Vec2};
+ 
+ use super::GroupLevel;
 @@ -94,6 +94,20 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
      menu: Option<ContextMenuRequest<K>>,
  }
@@ -158,7 +167,7 @@ index b11c1a0c9..474bddb0d 100644
      let selection = Selection::new(current.into_iter().collect(), current, current);
      let grid = TileGrid::<usize>::new(label.clone()).select(SelectMode::Single).selection(Bind::given(selection));
 +    // A drop-down's list is one column of wide tiles, an item under the last, as tall as its items: the menu scrolls.
-+    let grid = if list { grid.card_columns(1).thumb_size(size).natural_height(true) } else { grid };
++    let grid = if list { grid.column_rule(ColumnRule::Exactly(1)).thumb_size(size).natural_height(true) } else { grid };
      let out = grid.show_items(ui, &Indexes(items.len()), &mut |key, _| match items.get(*key) {
          Some(item) => Tile::new(item.label.clone()).picture(aspect, item.face.picture(aspect, size)),
          None => Tile::new(Label::default()),
