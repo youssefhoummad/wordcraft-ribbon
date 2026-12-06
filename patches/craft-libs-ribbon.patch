@@ -196,7 +196,7 @@ index b11c1a0c9..be7b106b8 100644
          let Some(result) = shown else { return };
          if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..f18bb06f8 100644
+index 62f2debcc..28a67901c 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -296,7 +296,7 @@ index 62f2debcc..f18bb06f8 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,15 +244,119 @@ impl RibbonRow<'_> {
+@@ -215,15 +244,135 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -354,7 +354,7 @@ index 62f2debcc..f18bb06f8 100644
 +            Vec::new()
 +        };
 +        let mut kept: Option<usize> = None;
-+        let crowded = if simple && !group.pinned && !item_widths.is_empty() && item_widths.iter().any(|w| *w > 0.0) {
++        let crowded = if simple && !group.pinned && !item_widths.is_empty() && item_widths.iter().any(|w| *w > 0.0) && item_widths.iter().all(|w| *w > 0.0) {
 +            // What the group takes beyond its items' own widths (gaps, padding, separator). The last full draw's width
 +            // (`known`) proves it: the learnt estimate can lag (a run of sizing passes never refreshes it), which put
 +            // the "..." button past the row's edge with a group whose items summed to less than the group draws.
@@ -386,6 +386,22 @@ index 62f2debcc..f18bb06f8 100644
 +                group.key, self.ui.is_sizing_pass(), known, item_widths,
 +                self.ui.ctx().memory(|m| m.data.get_temp::<f32>(id.with("item-overhead"))).unwrap_or(0.0),
 +                used, window_room, button_w, kept, crowded);
++        }
++        // A sizing sweep measures the unit's width for the row to give it back in the real pass; it has no row position to
++        // judge the fold by (nothing is used yet), so it measures the group at the fold the last real pass chose. Without
++        // this the real pass is given the whole group's room and the hidden items leave a gap before the "..." button.
++        if simple && group.inline && !group.pinned {
++            let kept_key = id.with("kept-items");
++            let ctx = self.ui.ctx().clone();
++            let code = |k: Option<usize>| k.map_or(usize::MAX, |k| k);
++            if self.ui.is_sizing_pass() {
++                if let Some(old) = ctx.memory(|m| m.data.get_temp::<usize>(kept_key)) {
++                    kept = if old == usize::MAX { None } else { Some(old) };
++                }
++            } else if ctx.memory(|m| m.data.get_temp::<usize>(kept_key)) != Some(code(if crowded { None } else { kept })) {
++                ctx.memory_mut(|m| m.data.insert_temp(kept_key, code(if crowded { None } else { kept })));
++                ctx.request_repaint();
++            }
 +        }
 +        if crowded {
 +            self.spilled = true;
@@ -421,7 +437,7 @@ index 62f2debcc..f18bb06f8 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +366,107 @@ impl RibbonRow<'_> {
+@@ -233,13 +382,107 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
