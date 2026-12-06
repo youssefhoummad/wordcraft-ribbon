@@ -196,7 +196,7 @@ index b11c1a0c9..be7b106b8 100644
          let Some(result) = shown else { return };
          if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..f823fe5fe 100644
+index 62f2debcc..ef390935f 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -296,7 +296,7 @@ index 62f2debcc..f823fe5fe 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,15 +244,129 @@ impl RibbonRow<'_> {
+@@ -215,15 +244,137 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -354,7 +354,7 @@ index 62f2debcc..f823fe5fe 100644
 +            Vec::new()
 +        };
 +        let mut kept: Option<usize> = None;
-+        let crowded = if simple && !group.pinned && !item_widths.is_empty() && item_widths.iter().any(|w| *w > 0.0) && item_widths.iter().all(|w| *w > 0.0) {
++        let crowded = if simple && !group.pinned && !item_widths.is_empty() && item_widths.iter().any(|w| *w > 0.0) {
 +            // What the group takes beyond its items' own widths (gaps, padding, separator). The last full draw's width
 +            // (`known`) proves it: the learnt estimate can lag (a run of sizing passes never refreshes it), which put
 +            // the "..." button past the row's edge with a group whose items summed to less than the group draws.
@@ -370,6 +370,14 @@ index 62f2debcc..f823fe5fe 100644
 +                sum += **w;
 +                sum <= room_left
 +            }).count();
++            // An item that adds no width shares its column with the one before it (two fields in a grid column): a fold
++            // never splits a column, so it falls back to the last item that starts one.
++            let mut fit = fit;
++            while fit > 0 && fit < item_widths.len() && item_widths[fit] <= 0.0 {
++                fit -= 1;
++            }
++            eprintln!("GATE3 group={:?} sizing={} known={:?} widths={:?} used={:.1} room={:.1} room_left={:.1} fit={} spilled={} last={}",
++                group.key, self.ui.is_sizing_pass(), known, item_widths, used, window_room, room_left, fit, self.spilled, is_last);
 +            if self.spilled || fit == 0 {
 +                true
 +            } else {
@@ -431,7 +439,7 @@ index 62f2debcc..f823fe5fe 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +376,103 @@ impl RibbonRow<'_> {
+@@ -233,13 +384,103 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
