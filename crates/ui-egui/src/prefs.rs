@@ -36,6 +36,9 @@ pub struct Prefs {
     #[serde(skip)]
     pub print: print_page::PrintSettings,
     pub ribbon_collapsed: bool,
+    /// The ribbon items the user hid (right-click, Hide from the Ribbon): each is `group:item`, the group's stable
+    /// key and the item's number in it. They show in the ribbon's "..." popover. Reset Ribbon empties the list.
+    pub ribbon_hidden: Vec<String>,
     /// The Quick Access Toolbar shows in the title bar (#1945). Its menu's Hide Quick Access
     /// Toolbar takes it away; Show Quick Access Toolbar (the ribbon's right-click menu, Customize
     /// Ribbon › Quick Access Toolbar) brings it back. Kept between runs.
@@ -178,6 +181,7 @@ impl Default for Prefs {
             backstage_page: "home".into(),
             print: print_page::PrintSettings::default(),
             ribbon_collapsed: false,
+            ribbon_hidden: Vec::new(),
             quick_access_toolbar: true,
             recent: Vec::new(),
             recent_symbols: Vec::new(),

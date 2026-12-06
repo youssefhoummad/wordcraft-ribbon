@@ -963,20 +963,15 @@ fn named_rect(h: &Harness, label: &str) -> egui::Rect {
     rect
 }
 
-/// #4017: Layout › Paragraph's headings take the first of the ribbon's three small rows and its fields the other two,
-/// so the fields line up with Page Setup's Line Numbers and Hyphenation beside them instead of leaving a band under them.
+/// Layout › Paragraph shows Indent and Spacing as one button each (their boxes are in the drop-down under it), one above
+/// the other, so the tab is compact.
 #[test]
-fn layout_paragraph_fields_line_up_with_the_small_rows() {
+fn layout_paragraph_is_two_buttons() {
     let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
     let h = tab_harness(app, "Layout");
-    let (second, third) = (named_rect(&h, "Line Numbers"), named_rect(&h, "Hyphenation"));
-    for (upper, lower) in [("Left", "Right"), ("Before", "After")] {
-        let (upper, lower) = (named_rect(&h, upper), named_rect(&h, lower));
-        assert!(
-            (upper.top() - second.top()).abs() < 0.5 && (lower.bottom() - third.bottom()).abs() < 0.5,
-            "fields {upper:?} and {lower:?} should line up with Line Numbers {second:?} and Hyphenation {third:?}"
-        );
-    }
+    let (indent, spacing) = (named_rect(&h, "Indent"), named_rect(&h, "Spacing"));
+    assert!(indent.bottom() <= spacing.top() + 0.5, "Indent {indent:?} stands over Spacing {spacing:?}");
+    assert!((indent.left() - spacing.left()).abs() < 40.0, "they share a column: {indent:?} {spacing:?}");
 }
 
 /// #4017: Layout's ribbon is as tall as Home's. Paragraph's headings and fields take the three small rows and nothing

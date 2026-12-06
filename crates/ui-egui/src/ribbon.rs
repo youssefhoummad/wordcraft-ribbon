@@ -95,6 +95,7 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     if ui.ctx().input(|i| i.pointer.button_released(egui::PointerButton::Secondary)) {
         ui.ctx().data_mut(|d| d.remove::<String>(context_menu::qat_target_id()));
     }
+    context_menu::sync_hidden(app, ui.ctx());
     RIBBON_WIDTH.store(ui.available_width().to_bits(), std::sync::atomic::Ordering::Relaxed);
     if app.session.view.read_mode {
         reading_toolbar(app, ui);

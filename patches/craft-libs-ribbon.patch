@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..d05916878 100644
+index 0dc77e840..d8d1da67c 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -10,7 +10,31 @@ index 0dc77e840..d05916878 100644
          let current = self.current();
          let minimised = self.minimised.as_mut().and_then(|bind| bind.reborrow().get()).and_then(|value| value.same().copied()).unwrap_or(false);
          let id = self.id.unwrap_or_else(|| ui.scope_id().with(self.label.as_str()));
-@@ -346,7 +347,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -291,7 +292,14 @@ fn context_menu(
+         held.frame = frame;
+         held.menu.clone()
+     });
+-    let Some((request, asker)) = held else { return };
++    // The item a right click named opens the menu for it (Hide / Show); a click elsewhere leaves none.
++    if asked.is_some() {
++        craft_ui::runtime::item_gate::set_menu_target(ui.ctx(), craft_ui::runtime::item_gate::take_clicked(ui.ctx()));
++    }
++    let Some((request, asker)) = held else {
++        craft_ui::runtime::item_gate::set_menu_target(ui.ctx(), None);
++        return;
++    };
+     let opener = match asker {
+         Asker::Strip => openers.strip,
+         Asker::Row => openers.row,
+@@ -310,6 +318,7 @@ fn context_menu(
+     }
+     if !open {
+         with_session(ui.ctx(), slot, |held: &mut HeldMenu| held.menu = None);
++        craft_ui::runtime::item_gate::set_menu_target(ui.ctx(), None);
+     }
+ }
+ 
+@@ -346,7 +355,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                  row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
              };
              let launcher_side = cx.style::<Region>().map_or(0.0, |style| style.title);
@@ -21,12 +45,13 @@ index 0dc77e840..d05916878 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,11 +377,51 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,11 +385,53 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
 +                                over: Vec::new(),
 +                                spilled: false,
++                                hidden_seen: false,
 +                                seen: 0,
 +                                popup: None,
                              };
@@ -58,6 +83,7 @@ index 0dc77e840..d05916878 100644
 +                                        owner,
 +                                        over: Vec::new(),
 +                                        spilled: false,
++                                        hidden_seen: false,
 +                                        seen: 0,
 +                                        popup: Some(keys.to_vec()),
 +                                    };
@@ -75,7 +101,7 @@ index 0dc77e840..d05916878 100644
                  })
                  .inner;
          })
-@@ -431,7 +474,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -431,7 +484,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -98,7 +124,7 @@ index 0dc77e840..d05916878 100644
      }
  }
  
-@@ -448,6 +505,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +515,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -111,7 +137,7 @@ index 0dc77e840..d05916878 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +537,14 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +547,16 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -119,6 +145,8 @@ index 0dc77e840..d05916878 100644
 +    over: Vec<(u64, usize)>,
 +    /// Whether a group has already gone to the "..." button, so every later one follows it, in order.
 +    spilled: bool,
++    /// Whether a group already has items the user hid, which the "..." button holds: it follows the row's last group.
++    hidden_seen: bool,
 +    /// How many groups the body has offered so far this run (shown or not).
 +    seen: usize,
 +    /// Set while the "..." popover runs the body again: the keys of the only groups to show.
@@ -196,7 +224,7 @@ index b11c1a0c9..be7b106b8 100644
          let Some(result) = shown else { return };
          if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..5dcac8c99 100644
+index 62f2debcc..8d7ab6e5e 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -296,7 +324,7 @@ index 62f2debcc..5dcac8c99 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,15 +244,137 @@ impl RibbonRow<'_> {
+@@ -215,15 +244,161 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -339,7 +367,8 @@ index 62f2debcc..5dcac8c99 100644
 +                },
 +                |ui| {
 +                    // Only the items the row did not keep.
-+                    let mut gated = |ui: &mut Ui| gate_run(ui, Hide::Before(kept), None, &mut add);
++                    let user = item_gate::hidden_in(ui.ctx(), group.key);
++                    let mut gated = |ui: &mut Ui| gate_run(ui, Hide::Before(kept), None, (group.key, user.clone()), &mut add);
 +                    group.unit(ui, pid, &mut gated, level, &room)
 +                },
 +            );
@@ -354,35 +383,54 @@ index 62f2debcc..5dcac8c99 100644
 +            Vec::new()
 +        };
 +        let mut kept: Option<usize> = None;
++        // The items the user hid from the row: they show in the "..." popover, whatever the room.
++        let user_hidden: Vec<usize> = if simple && group.inline && !group.pinned {
++            item_gate::hidden_in(self.ui.ctx(), group.key).into_iter().filter(|i| *i < item_widths.len()).collect()
++        } else {
++            Vec::new()
++        };
++        let every_hidden = !user_hidden.is_empty() && user_hidden.len() >= item_widths.len();
++        if every_hidden {
++            // Nothing of the group is left for the row: the whole group goes to the "..." popover, with no empty shell
++            // (its title and padding) left behind.
++            self.hidden_seen = true;
++            self.over.push((group.key, 0));
++            return self;
++        }
 +        let crowded = if simple && !group.pinned && !item_widths.is_empty() && item_widths.iter().any(|w| *w > 0.0) {
 +            // What the group takes beyond its items' own widths (gaps, padding, separator). The last full draw's width
 +            // (`known`) proves it: the learnt estimate can lag (a run of sizing passes never refreshes it), which put
 +            // the "..." button past the row's edge with a group whose items summed to less than the group draws.
 +            let learnt = self.ui.ctx().memory(|m| m.data.get_temp::<f32>(id.with("item-overhead"))).unwrap_or(0.0);
-+            let total_items: f32 = item_widths.iter().sum();
++            // The items the row can show: the user's hidden ones take no room (and keep their old width unlearnt).
++            let eff: Vec<(usize, f32)> = item_widths.iter().copied().enumerate().filter(|(i, _)| !user_hidden.contains(i)).collect();
++            let total_items: f32 = eff.iter().map(|(_, w)| *w).sum();
 +            // The whole group's last full draw is the truth; the learnt estimate is the fallback only (it was learnt while a fold
 +            // left a gap and never relearnt while the group stayed folded, which kept a stale 120pt that hid items with room).
 +            let overhead = known.map_or(learnt, |w| (w - total_items).max(0.0)).min(150.0);
 +            // Room for this group's items: all the room left when it is the row's last group and everything fits (no "..."
 +            // button follows), else less the button the rest will need.
 +            let free = window_room - used - overhead - 4.0;
-+            let room_left = if is_last && !self.spilled && total_items <= free { free } else { free - button_w - 6.0 };
++            // The "..." button follows whenever anything is hidden, so the last group keeps its room too.
++            let no_button = is_last && !self.spilled && !self.hidden_seen && user_hidden.is_empty();
++            let room_left = if no_button && total_items <= free { free } else { free - button_w - 6.0 };
 +            let mut sum = 0.0;
-+            let fit = item_widths.iter().take_while(|w| {
-+                sum += **w;
++            let fit = eff.iter().take_while(|(_, w)| {
++                sum += *w;
 +                sum <= room_left
 +            }).count();
 +            // An item that adds no width shares its column with the one before it (two fields in a grid column): a fold
 +            // never splits a column, so it falls back to the last item that starts one.
 +            let mut fit = fit;
-+            while fit > 0 && fit < item_widths.len() && item_widths[fit] <= 0.0 {
++            while fit > 0 && fit < eff.len() && eff[fit].1 <= 0.0 {
 +                fit -= 1;
 +            }
 +            if self.spilled || fit == 0 {
 +                true
 +            } else {
-+                if fit < item_widths.len() {
-+                    kept = Some(fit);
++                if fit < eff.len() {
++                    // The first item the row does not keep (its number in the group).
++                    kept = Some(eff[fit].0);
 +                }
 +                false
 +            }
@@ -413,6 +461,10 @@ index 62f2debcc..5dcac8c99 100644
 +        if let Some(k) = kept {
 +            self.spilled = true;
 +            self.over.push((group.key, k));
++        } else if !user_hidden.is_empty() {
++            // Everything fits, but the user's hidden items still show in the "..." popover.
++            self.hidden_seen = true;
++            self.over.push((group.key, item_widths.len()));
 +        }
 +        let hide = kept.map_or(Hide::Nothing, Hide::From);
 +        let store = (simple && group.inline && !group.pinned).then_some(widths_key);
@@ -439,14 +491,14 @@ index 62f2debcc..5dcac8c99 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +384,103 @@ impl RibbonRow<'_> {
+@@ -233,13 +408,103 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
 -                |ui| group.unit(ui, id, &mut add, level, &room),
 +                |ui| {
 +                    if store.is_some() {
-+                        let mut gated = |ui: &mut Ui| gate_run(ui, hide, store, &mut add);
++                        let mut gated = |ui: &mut Ui| gate_run(ui, hide, store, (group.key, user_hidden.clone()), &mut add);
 +                        group.unit(ui, id, &mut gated, level, &room)
 +                    } else {
 +                        group.unit(ui, id, &mut add, level, &room)
@@ -463,7 +515,7 @@ index 62f2debcc..5dcac8c99 100644
 +            let ctx = self.ui.ctx().clone();
 +            let widths = ctx.memory(|m| m.data.get_temp::<Vec<f32>>(widths_key)).unwrap_or_default();
 +            let count = kept.unwrap_or(widths.len()).min(widths.len());
-+            if count > 0 && widths.iter().take(count).all(|w| *w > 0.0) {
++            if count > 0 && user_hidden.is_empty() && widths.iter().take(count).all(|w| *w > 0.0) {
 +                let items: f32 = widths.iter().take(count).sum();
 +                let extra = (rect.width() - items).clamp(0.0, 120.0);
 +                let old = ctx.memory(|m| m.data.get_temp::<f32>(id.with("item-overhead")));
@@ -529,9 +581,9 @@ index 62f2debcc..5dcac8c99 100644
 +
 +/// Runs a group's content with an item gate open: the items `hide` names are run unseen, and (when `store` is set, in a
 +/// real pass) the width each shown item took is kept under `store` for the next pass.
-+fn gate_run(ui: &mut Ui, hide: Hide, store: Option<Id>, add: &mut dyn FnMut(&mut Ui)) {
++fn gate_run(ui: &mut Ui, hide: Hide, store: Option<Id>, (group, user): (u64, Vec<usize>), add: &mut dyn FnMut(&mut Ui)) {
 +    let ctx = ui.ctx().clone();
-+    item_gate::begin(&ctx, ui.layer_id(), hide);
++    item_gate::begin(&ctx, ui.layer_id(), hide, group, user);
 +    add(ui);
 +    let widths = item_gate::end(&ctx);
 +    let (Some(key), false) = (store, ui.is_sizing_pass()) else { return };
@@ -558,10 +610,10 @@ index 61dc6fa6c..91557942a 100644
  
  /// Whether `part` is one of the bars' own parts (a track, its thumb or arrows, or the corner).
 diff --git a/crates/ui-contract/src/contract/label/step.rs b/crates/ui-contract/src/contract/label/step.rs
-index 4c926618d..f8e631b02 100644
+index 4c926618d..b1211ed0f 100644
 --- a/crates/ui-contract/src/contract/label/step.rs
 +++ b/crates/ui-contract/src/contract/label/step.rs
-@@ -521,7 +521,30 @@ fn named_directly(env: &Env, container: Id) -> bool {
+@@ -521,7 +521,61 @@ fn named_directly(env: &Env, container: Id) -> bool {
  /// that scope's label is the visible text, so the control's own is not shown twice. A control in a row or grid inside
  /// the scope is part of the field's arrangement, as the accessibility tree has it (`ScopeNode::arranged`): the label
  /// names the group, and the control shows its own label. Every other leaf shows as it is.
@@ -585,6 +637,37 @@ index 4c926618d..f8e631b02 100644
 +    let before = ui.min_rect().width();
 +    let out = show_leaf_in_flow_ungated(child, ui);
 +    let width = (ui.min_rect().width() - before).abs();
++    // A right click on the item tells the ribbon's context menu which item it is for (Hide / Show).
++    if !entry.caption && !ui.is_sizing_pass() {
++        use crate::contract::Outcome as _;
++        let rect = out.response().rect;
++        let hit = ctx.input(|i| i.pointer.button_clicked(egui::PointerButton::Secondary).then(|| i.pointer.interact_pos()).flatten());
++        if let Some(pos) = hit
++            && rect.contains(pos)
++            && ctx.layer_id_at(pos).is_none_or(|layer| layer == ui.layer_id())
++        {
++            crate::runtime::item_gate::note_clicked(&ctx, entry);
++        }
++        // An item the user hid, in the "..." popover: its own menu brings it back (the ribbon's menu serves the row).
++        if entry.popup {
++            let hidden = crate::runtime::item_gate::hidden_in(&ctx, entry.group).contains(&entry.item);
++            if hidden {
++                let words = crate::runtime::item_gate::labels(&ctx);
++                let at = (entry.group, entry.item);
++                let menu_ctx = ctx.clone();
++                out.response().clone().context_menu(|menu| {
++                    if menu.button(words.show.as_str()).clicked() {
++                        crate::runtime::item_gate::set_item_hidden(&menu_ctx, at.0, at.1, false);
++                        menu.close();
++                    }
++                    if menu.button(words.reset.as_str()).clicked() {
++                        crate::runtime::item_gate::reset_hidden_items(&menu_ctx);
++                        menu.close();
++                    }
++                });
++            }
++        }
++    }
 +    crate::runtime::item_gate::leave(&ctx, entry, if ui.is_sizing_pass() { 0.0 } else { width });
 +    out
 +}
@@ -688,10 +771,10 @@ index 149d6daac..c242104c5 100644
      /// Ends the layout room of the enclosing body: its flow grid and content column. The axes the body sizes from its
 diff --git a/crates/ui-contract/src/runtime/item_gate.rs b/crates/ui-contract/src/runtime/item_gate.rs
 new file mode 100644
-index 000000000..abde9164e
+index 000000000..df8e33f1e
 --- /dev/null
 +++ b/crates/ui-contract/src/runtime/item_gate.rs
-@@ -0,0 +1,98 @@
+@@ -0,0 +1,232 @@
 +//! The ribbon's item gate: a one-line ribbon group shows only some of its controls in the row, and the rest in the
 +//! "..." popover, so a narrow window loses one control at a time rather than a whole group.
 +//!
@@ -725,6 +808,10 @@ index 000000000..abde9164e
 +    widths: Vec<Option<f32>>,
 +    /// Inside an item: nested leaves are part of it.
 +    busy: bool,
++    /// The group the gate is run for (`RibbonGroup`'s stable key).
++    group: u64,
++    /// The numbers of the items the user hid from the row (they show in the "..." popover instead).
++    user: Vec<usize>,
 +}
 +
 +fn key() -> Id {
@@ -732,8 +819,8 @@ index 000000000..abde9164e
 +}
 +
 +/// Opens a gate for the controls shown in `layer`.
-+pub fn begin(ctx: &Context, layer: LayerId, hide: Hide) {
-+    ctx.data_mut(|d| d.insert_temp(key(), Gate { layer, hide, next: 0, pending: 0.0, widths: Vec::new(), busy: false }));
++pub fn begin(ctx: &Context, layer: LayerId, hide: Hide, group: u64, user: Vec<usize>) {
++    ctx.data_mut(|d| d.insert_temp(key(), Gate { layer, hide, next: 0, pending: 0.0, widths: Vec::new(), busy: false, group, user }));
 +}
 +
 +/// Closes the gate: the width of each shown item (`None` for a hidden one), in order.
@@ -751,6 +838,10 @@ index 000000000..abde9164e
 +    pub item: usize,
 +    /// It is a caption.
 +    pub caption: bool,
++    /// The group the item belongs to.
++    pub group: u64,
++    /// The gate shows the "..." popover's share of the group.
++    pub popup: bool,
 +}
 +
 +/// A leaf of type `type_name` is about to show in `layer`: `None` when no gate covers it.
@@ -761,14 +852,16 @@ index 000000000..abde9164e
 +    }
 +    let caption = type_name.rsplit("::").next().is_some_and(|name| name == "Text" || name == "Divider");
 +    let item = gate.next;
++    let user = !caption && gate.user.contains(&item);
 +    let hide = match gate.hide {
-+        Hide::Nothing => false,
-+        Hide::From(n) => item >= n,
-+        Hide::Before(n) => item < n,
++        Hide::Nothing => user,
++        Hide::From(n) => item >= n || user,
++        // The popover shows what the row does not: the folded items, and the ones the user hid.
++        Hide::Before(n) => item < n && !user,
 +    };
 +    gate.busy = true;
 +    ctx.data_mut(|d| d.insert_temp(key(), gate));
-+    Some(Entry { hide, item, caption })
++    Some(Entry { hide, item, caption, group: gate.group, popup: matches!(gate.hide, Hide::Before(_)) })
 +}
 +
 +/// The leaf of `entry` is done; `width` is what it took in the row when it showed.
@@ -789,6 +882,130 @@ index 000000000..abde9164e
 +        gate.next = entry.item + 1;
 +    }
 +    ctx.data_mut(|d| d.insert_temp(key(), gate));
++}
++
++// ---- The user's choice of items to hide from the ribbon (Hide / Show on an item's right-click menu).
++
++/// An item the user hid: its group's stable key and its number in that group.
++pub type HiddenItem = (u64, usize);
++
++#[derive(Clone, Default)]
++struct Custom {
++    items: Vec<HiddenItem>,
++    set: bool,
++}
++
++fn custom_key() -> Id {
++    Id::new("craft-ribbon-hidden-items")
++}
++
++/// The items the user hid, as the ribbon draws them now.
++pub fn hidden_items(ctx: &Context) -> Vec<HiddenItem> {
++    ctx.data(|d| d.get_temp::<Custom>(custom_key())).map(|c| c.items).unwrap_or_default()
++}
++
++/// Whether the hidden items have been given (by `set_hidden_items`) since the context began.
++pub fn hidden_items_set(ctx: &Context) -> bool {
++    ctx.data(|d| d.get_temp::<Custom>(custom_key())).is_some_and(|c| c.set)
++}
++
++/// Gives the items the user hid (the saved choice, at start).
++pub fn set_hidden_items(ctx: &Context, items: Vec<HiddenItem>) {
++    ctx.data_mut(|d| d.insert_temp(custom_key(), Custom { items, set: true }));
++    ctx.request_repaint();
++}
++
++/// The numbers of the items of `group` the user hid.
++pub fn hidden_in(ctx: &Context, group: u64) -> Vec<usize> {
++    let mut v: Vec<usize> = hidden_items(ctx).into_iter().filter(|(g, _)| *g == group).map(|(_, i)| i).collect();
++    v.sort_unstable();
++    v.dedup();
++    v
++}
++
++/// Hides (`hide`) or shows the item `index` of `group`.
++pub fn set_item_hidden(ctx: &Context, group: u64, index: usize, hide: bool) {
++    let mut items = hidden_items(ctx);
++    items.retain(|item| *item != (group, index));
++    if hide {
++        items.push((group, index));
++    }
++    set_hidden_items(ctx, items);
++}
++
++/// Shows every item the user hid.
++pub fn reset_hidden_items(ctx: &Context) {
++    set_hidden_items(ctx, Vec::new());
++}
++
++/// An item the pointer right-clicked this frame: its place and whether it stood in the "..." popover.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ItemTarget {
++    pub group: u64,
++    pub index: usize,
++    pub popup: bool,
++    frame: u64,
++}
++
++fn pending_key() -> Id {
++    Id::new("craft-ribbon-item-pending")
++}
++
++fn target_key() -> Id {
++    Id::new("craft-ribbon-item-target")
++}
++
++/// Notes that the item `entry` was right-clicked.
++pub fn note_clicked(ctx: &Context, entry: Entry) {
++    let target = ItemTarget { group: entry.group, index: entry.item, popup: entry.popup, frame: ctx.cumulative_frame_nr() };
++    ctx.data_mut(|d| d.insert_temp(pending_key(), target));
++}
++
++/// Takes the item right-clicked in this frame or the one before, for the context menu this request opens.
++pub fn take_clicked(ctx: &Context) -> Option<ItemTarget> {
++    let frame = ctx.cumulative_frame_nr();
++    let found = ctx.data_mut(|d| {
++        let t = d.get_temp::<ItemTarget>(pending_key());
++        d.remove::<ItemTarget>(pending_key());
++        t
++    });
++    found.filter(|t| t.frame + 1 >= frame)
++}
++
++/// The item the open ribbon context menu is for, if it is for one.
++pub fn menu_target(ctx: &Context) -> Option<ItemTarget> {
++    ctx.data(|d| d.get_temp::<ItemTarget>(target_key()))
++}
++
++/// Sets (or clears) the item the open ribbon context menu is for.
++pub fn set_menu_target(ctx: &Context, target: Option<ItemTarget>) {
++    ctx.data_mut(|d| match target {
++        Some(t) => d.insert_temp(target_key(), t),
++        None => {
++            d.remove::<ItemTarget>(target_key());
++        }
++    });
++}
++
++/// The words of the Show and Reset rows of an item's own menu in the "..." popover, which the app words.
++#[derive(Clone, Debug, Default)]
++pub struct Labels {
++    pub show: String,
++    pub reset: String,
++}
++
++fn labels_key() -> Id {
++    Id::new("craft-ribbon-item-labels")
++}
++
++/// Gives the words of the popover items' menu.
++pub fn set_labels(ctx: &Context, labels: Labels) {
++    ctx.data_mut(|d| d.insert_temp(labels_key(), labels));
++}
++
++/// The words of the popover items' menu.
++pub fn labels(ctx: &Context) -> Labels {
++    ctx.data(|d| d.get_temp::<Labels>(labels_key())).unwrap_or_default()
 +}
 diff --git a/crates/ui-contract/src/runtime/mod.rs b/crates/ui-contract/src/runtime/mod.rs
 index 9a52166f6..1e1493d35 100644
