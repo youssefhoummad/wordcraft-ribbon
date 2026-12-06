@@ -119,6 +119,64 @@ index 0dc77e840..7712ce32e 100644
  }
  
  /// What the ribbon reports for a pass.
+diff --git a/crates/menu/src/ribbon/gallery.rs b/crates/menu/src/ribbon/gallery.rs
+index b11c1a0c9..474bddb0d 100644
+--- a/crates/menu/src/ribbon/gallery.rs
++++ b/crates/menu/src/ribbon/gallery.rs
+@@ -94,6 +94,20 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
+     menu: Option<ContextMenuRequest<K>>,
+ }
+ 
++impl<'a, K: Clone + Eq + Hash + Send + Sync + 'static> Gallery<'a, K> {
++    /// The whole list as one column of wide tiles, an item under the last, for a gallery shown in a drop-down
++    /// rather than in the ribbon: every preview is as wide as the menu, which scrolls them. The tile aspect is the
++    /// gallery's (`Gallery::aspect`): set it wide.
++    pub fn show_list(self, ui: &mut Ui) -> GalleryOutput<K> {
++        let result = grid(ui, &self.common.label, self.items, self.current_at(), self.aspect, self.thumb_size, true);
++        GalleryOutput {
++            picked: result.picked.and_then(|at| self.items.get(at)).map(|item| item.key.clone()),
++            menu: result.menu.and_then(|(at, point)| self.items.get(at).map(|item| ContextMenuRequest::new(item.key.clone(), point))),
++            response: result.response.expect("the list grid shows every pass"),
++        }
++    }
++}
++
+ /// The remembered state of a gallery while it is shown.
+ #[derive(Clone, Default)]
+ struct State {
+@@ -343,18 +357,21 @@ impl ItemSource<usize> for Indexes {}
+ struct GridResult {
+     picked: Option<usize>,
+     menu: Option<(usize, egui::Pos2)>,
++    response: Option<Response>,
+ }
+ 
+ /// The whole list as a grid of the same faces; a click or Enter picks, and a context request is forwarded. The
+ /// grid sizes its columns from the room it is given.
+-fn grid<K>(ui: &mut Ui, label: &Label, items: &[GalleryItem<'_, K>], current: Option<usize>, aspect: ThumbAspect, size: ThumbSize) -> GridResult {
++fn grid<K>(ui: &mut Ui, label: &Label, items: &[GalleryItem<'_, K>], current: Option<usize>, aspect: ThumbAspect, size: ThumbSize, list: bool) -> GridResult {
+     let selection = Selection::new(current.into_iter().collect(), current, current);
+     let grid = TileGrid::<usize>::new(label.clone()).select(SelectMode::Single).selection(Bind::given(selection));
++    // A drop-down's list is one column of wide tiles, an item under the last, as tall as its items: the menu scrolls.
++    let grid = if list { grid.card_columns(1).thumb_size(size).natural_height(true) } else { grid };
+     let out = grid.show_items(ui, &Indexes(items.len()), &mut |key, _| match items.get(*key) {
+         Some(item) => Tile::new(item.label.clone()).picture(aspect, item.face.picture(aspect, size)),
+         None => Tile::new(Label::default()),
+     });
+-    let mut result = GridResult::default();
++    let mut result = GridResult { response: Some(out.response.response.clone()), ..GridResult::default() };
+     for event in out.response.events {
+         match event {
+             CollectionEvent::Activate(key) => result.picked = Some(key),
+@@ -679,7 +696,7 @@ impl<K: Clone + Eq + Hash + Send + Sync + 'static> Component for Gallery<'_, K>
+                 (**body)(ui, body_cx);
+                 GridResult::default()
+             }
+-            _ => grid(ui, &name, items, current, aspect, size),
++            _ => grid(ui, &name, items, current, aspect, size, false),
+         });
+         let Some(result) = shown else { return };
+         if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
 index 62f2debcc..4e4aa86de 100644
 --- a/crates/menu/src/ribbon/group.rs

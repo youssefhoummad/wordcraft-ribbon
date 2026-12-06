@@ -102,7 +102,7 @@ fn style_set_image(name: &str, ppp: f32, dark: bool) -> ColorImage {
         Block::Para(Paragraph::with_text(tl!("Heading 1"), CharProps::default()).styled("Heading1")),
         Block::Para(Paragraph::with_text(tl!("Body text in a short paragraph to show spacing."), CharProps::default())),
     ];
-    let options = SnippetOptions { width: 120.0, height: 110.0, pixels_per_point: ppp * 0.42, margin: 6.0, paper: None, dark: false };
+    let options = SnippetOptions { width: 150.0, height: 60.0, pixels_per_point: ppp * 0.42, margin: 4.0, paper: None, dark: false };
     let Some(mut img) = snippet_blocks(&s.doc, blocks, options) else { return blank_image() };
     if dark {
         dim(&mut img);
@@ -119,7 +119,7 @@ fn table_style_image(doc: &Document, style: &str, ppp: f32, dark: bool) -> Color
             c.blocks = vec![para_block(Paragraph::with_text(" ", CharProps { size: Some(5.0), ..Default::default() }))];
         }
     }
-    let options = SnippetOptions { width: 104.0, height: 70.0, pixels_per_point: ppp * 0.48, margin: 4.0, paper: None, dark: false };
+    let options = SnippetOptions { width: 150.0, height: 60.0, pixels_per_point: ppp * 0.48, margin: 4.0, paper: None, dark: false };
     let Some(mut img) = snippet_blocks(doc, vec![Block::Table(tb), Block::Para(Paragraph::new())], options) else { return blank_image() };
     if dark {
         dim(&mut img);
@@ -291,13 +291,10 @@ pub(crate) fn style_sets(ui: &mut Ui, app: &mut WordApp) {
     let entries: Vec<(String, String)> = STYLE_SETS.iter().map(|name| ((*name).to_string(), format!("Style set: {name}"))).collect();
     let makers: Vec<Maker<'_>> = entries.iter().map(|(name, _)| Box::new(move || style_set_image(name, ppp, dark)) as Maker<'_>).collect();
     let items = image_items("set", &entries, &makers, ppp, revision);
-    // Each tile is a small page (title, heading, paragraph) at the large thumbnail size, about as wide as high as the
-    // image `style_set_image` renders, so the title and heading read as they did in the old ribbon. All seven show at
-    // full width, so no buttons stand beside them, as in the old ribbon.
-    let out = gallery_rows(ui, |ui| {
-        Gallery::new(tl!("Style Sets"), &items, None).tiles(7, 4).thumb(ThumbSize::Large).aspect(ThumbAspect::new(12, 11)).spare_buttons().show(ui)
-    });
-    if let Some(name) = out.and_then(|out| out.picked) {
+    // The drop-down's sets stack: one wide tile under the last, each a wide page sample (title, heading, paragraph)
+    // as `style_set_image` renders it, at the large thumbnail's height.
+    let out = Gallery::new(tl!("Style Sets"), &items, None).thumb(ThumbSize::Large).aspect(ThumbAspect::new(5, 2)).show_list(ui);
+    if let Some(name) = out.picked {
         let _ = app.run("design.styleSet", json!({"name": name}));
     }
 }
@@ -323,14 +320,11 @@ pub(crate) fn table_styles(ui: &mut Ui, app: &mut WordApp) {
         let doc = &app.session.doc;
         let makers: Vec<Maker<'_>> = entries.iter().map(|(id, _)| Box::new(move || table_style_image(doc, id, ppp, dark)) as Maker<'_>).collect();
         let items = image_items("table", &entries, &makers, ppp, revision);
-        // Each tile shows a 5×4 table sample at the large thumbnail size in the 3:2 landscape
-        // ratio `table_style_image` renders (112×74 pt including margins), matching the sibling
-        // `Styles` and `Style Sets` galleries and v0.18.1's ribbon previews.
-        gallery_rows(ui, |ui| {
-            Gallery::new(tl!("Table Styles"), &items, None).tiles(7, 4).thumb(ThumbSize::Large).aspect(ThumbAspect::new(3, 2)).show(ui)
-        })
+        // The drop-down's styles stack: one wide tile under the last, each a wide 5×4 table sample as
+        // `table_style_image` renders it, at the large thumbnail's height.
+        Gallery::new(tl!("Table Styles"), &items, None).thumb(ThumbSize::Large).aspect(ThumbAspect::new(5, 2)).show_list(ui)
     };
-    if let Some(style) = out.and_then(|out| out.picked) {
+    if let Some(style) = out.picked {
         let _ = app.run("table.style", json!({"style": style}));
         craft::ui::runtime::overlay::close_popups(ui.ctx());
     }
