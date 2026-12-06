@@ -49,7 +49,8 @@ for tab in ["Layout", "Home", "Insert", "View", "Design", "Draw", "Citations"]:
     call("ui.tab", {"tab": tab})
     time.sleep(1)
     fine = {"Layout": tuple(range(1700, 950, -25)), "View": tuple(range(1500, 850, -25)), "Home": tuple(range(1700, 850, -25)), "Insert": tuple(range(1700, 850, -50)), "Design": tuple(range(1700, 850, -50)), "Draw": tuple(range(1700, 850, -50)), "Citations": tuple(range(1700, 850, -50))}
-    widths = fine[tab] + (800, 1250, 1600) if tab in fine else (1600, 1250, 1000, 800, 600, 800, 1250, 1600)
+    extra = (1668, 1334, 1112)
+    widths = tuple(sorted(set(fine.get(tab, ())) | set(extra), reverse=True)) + (800, 1250, 1600) if tab in fine else (1600, 1250, 1000, 800, 600, 800, 1250, 1600)
     for i, width in enumerate(widths):
         call("ui.resize", {"width": width, "height": 900})
         time.sleep(3)
