@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..d8d1da67c 100644
+index 0dc77e840..da5c3faa3 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -10,13 +10,21 @@ index 0dc77e840..d8d1da67c 100644
          let current = self.current();
          let minimised = self.minimised.as_mut().and_then(|bind| bind.reborrow().get()).and_then(|value| value.same().copied()).unwrap_or(false);
          let id = self.id.unwrap_or_else(|| ui.scope_id().with(self.label.as_str()));
-@@ -291,7 +292,14 @@ fn context_menu(
+@@ -278,6 +279,7 @@ fn context_menu(
+     body: &mut dyn FnMut(&mut Ui, &RibbonMenuRequest, &mut BodyCx<'_>),
+ ) {
+     let slot = id.with("context_menu");
++    let asked_now = asked.is_some();
+     let frame = ui.ctx().cumulative_frame_nr();
+     let held = with_session(ui.ctx(), slot, |held: &mut HeldMenu| {
+         // A frame without the ribbon closed its menu with it: the request must not open the menu again when the
+@@ -291,7 +293,14 @@ fn context_menu(
          held.frame = frame;
          held.menu.clone()
      });
 -    let Some((request, asker)) = held else { return };
 +    // The item a right click named opens the menu for it (Hide / Show); a click elsewhere leaves none.
-+    if asked.is_some() {
++    if asked_now {
 +        craft_ui::runtime::item_gate::set_menu_target(ui.ctx(), craft_ui::runtime::item_gate::take_clicked(ui.ctx()));
 +    }
 +    let Some((request, asker)) = held else {
@@ -26,7 +34,7 @@ index 0dc77e840..d8d1da67c 100644
      let opener = match asker {
          Asker::Strip => openers.strip,
          Asker::Row => openers.row,
-@@ -310,6 +318,7 @@ fn context_menu(
+@@ -310,6 +319,7 @@ fn context_menu(
      }
      if !open {
          with_session(ui.ctx(), slot, |held: &mut HeldMenu| held.menu = None);
@@ -34,7 +42,7 @@ index 0dc77e840..d8d1da67c 100644
      }
  }
  
-@@ -346,7 +355,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -346,7 +356,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                  row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
              };
              let launcher_side = cx.style::<Region>().map_or(0.0, |style| style.title);
@@ -45,7 +53,7 @@ index 0dc77e840..d8d1da67c 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,11 +385,53 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,11 +386,53 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
@@ -101,7 +109,7 @@ index 0dc77e840..d8d1da67c 100644
                  })
                  .inner;
          })
-@@ -431,7 +484,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -431,7 +485,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -124,7 +132,7 @@ index 0dc77e840..d8d1da67c 100644
      }
  }
  
-@@ -448,6 +515,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +516,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -137,7 +145,7 @@ index 0dc77e840..d8d1da67c 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +547,16 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +548,16 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
