@@ -196,7 +196,7 @@ index b11c1a0c9..be7b106b8 100644
          let Some(result) = shown else { return };
          if let Some(item) = result.picked.and_then(|at| items.get(at)) {
 diff --git a/crates/menu/src/ribbon/group.rs b/crates/menu/src/ribbon/group.rs
-index 62f2debcc..b60333607 100644
+index 62f2debcc..5dcac8c99 100644
 --- a/crates/menu/src/ribbon/group.rs
 +++ b/crates/menu/src/ribbon/group.rs
 @@ -13,6 +13,7 @@ use craft_ui::layout_components::{Row, Stack};
@@ -296,7 +296,7 @@ index 62f2debcc..b60333607 100644
          };
          // A scrolling row shows whole groups only: a group that does not lie wholly inside the view, short of the edge
          // chevrons' slots when groups run past that edge (as the chevrons show), is not drawn and takes no pointer. The
-@@ -215,15 +244,139 @@ impl RibbonRow<'_> {
+@@ -215,15 +244,137 @@ impl RibbonRow<'_> {
          let rtl = Env::of(self.ui).direction.is_rtl();
          let extent = scroll_extent(self.ui.ctx(), self.owner).x;
          let first = self.groups.first().copied();
@@ -378,8 +378,6 @@ index 62f2debcc..b60333607 100644
 +            while fit > 0 && fit < item_widths.len() && item_widths[fit] <= 0.0 {
 +                fit -= 1;
 +            }
-+            eprintln!("GATE3 oh={:.1} learnt={:.1} group={:?} sizing={} known={:?} widths={:?} used={:.1} room={:.1} room_left={:.1} fit={} spilled={} last={}",
-+                overhead, learnt, group.key, self.ui.is_sizing_pass(), known, item_widths, used, window_room, room_left, fit, self.spilled, is_last);
 +            if self.spilled || fit == 0 {
 +                true
 +            } else {
@@ -441,7 +439,7 @@ index 62f2debcc..b60333607 100644
              // A ribbon's controls take the ribbon's look: flat buttons, fields as long as the ribbon's.
              let rect = with_env(
                  ui,
-@@ -233,13 +386,103 @@ impl RibbonRow<'_> {
+@@ -233,13 +384,103 @@ impl RibbonRow<'_> {
                      overrides.values.set(room.icons);
                      overrides.values.set(RowBottom(Some(view.max.y)));
                  },
