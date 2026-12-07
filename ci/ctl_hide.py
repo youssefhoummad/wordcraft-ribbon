@@ -35,6 +35,12 @@ for width in (1668, 1280):
     r = call("ui.accessTree")
     with open(f"{out}/references-tree-{width}.json", "w") as dump:
         json.dump(r, dump, ensure_ascii=False)
+call("ui.resize", {"width": 1668, "height": 900})
+call("ui.tab", {"tab": "Design"})
+time.sleep(2)
+call("ui.click", {"label": "مجموعات الأنماط"})
+shot("style-sets-short-wide")
+call("ui.key", {"key": "Escape"})
 # The same logical item must not appear in both the row and overflow.
 for tab in ("References", "Home", "Insert", "Draw", "Design", "Layout", "Review", "View", "Mailings"):
     for width in (1280, 1668):
