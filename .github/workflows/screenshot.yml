@@ -34,10 +34,9 @@ jobs:
           echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Build
-        run: cargo build --release -p wordcraft
       - name: Test hidden ribbon preferences
-        run: cargo test -p wordcraft-ui-egui --lib ribbon_hidden_items
+        run: |
+          cargo test -p wordcraft-ui-egui --lib status_bar; cargo test -p wordcraft-ui-egui --lib clicks_on_ribbon_and_status_bar_chrome
       - name: Run under Xvfb and capture
         if: ${{ inputs.quick != 'true' }}
         run: |
