@@ -292,8 +292,8 @@ pub(crate) fn style_sets(ui: &mut Ui, app: &mut WordApp) {
     let makers: Vec<Maker<'_>> = entries.iter().map(|(name, _)| Box::new(move || style_set_image(name, ppp, dark)) as Maker<'_>).collect();
     let items = image_items("set", &entries, &makers, ppp, revision);
     // The drop-down's sets stack: one wide tile under the last, each a wide page sample (title, heading, paragraph)
-    // as `style_set_image` renders it. Short, wider strips keep more sets visible.
-    let out = Gallery::new(tl!("Style Sets"), &items, None).thumb(ThumbSize::Medium).aspect(ThumbAspect::new(6, 1)).show_list(ui);
+    // as `style_set_image` renders it. Cards take the 5:2 shape at 1.25 times the large side: about half as tall as the old square card and wider.
+    let out = Gallery::new(tl!("Style Sets"), &items, None).thumb(ThumbSize::Large).aspect(ThumbAspect::new(5, 2)).list_cards(1.25).show_list(ui);
     if let Some(name) = out.picked {
         let _ = app.run("design.styleSet", json!({"name": name}));
     }

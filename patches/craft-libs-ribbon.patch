@@ -240,7 +240,7 @@ index 0dc77e840..965383100 100644
  
  /// What the ribbon reports for a pass.
 diff --git a/crates/menu/src/ribbon/gallery.rs b/crates/menu/src/ribbon/gallery.rs
-index b11c1a0c9..be7b106b8 100644
+index b11c1a0c9..5ddfe270d 100644
 --- a/crates/menu/src/ribbon/gallery.rs
 +++ b/crates/menu/src/ribbon/gallery.rs
 @@ -22,7 +22,8 @@ use craft_ui::primitives::{ContentPainterCx, HAlign, PaintShape, TextRun};
@@ -249,11 +249,21 @@ index b11c1a0c9..be7b106b8 100644
  use craft_ui::style::{ComponentStyle, Flags, FocusLook, GlyphRole, StyleColor, StyleCx, TypeRole};
 -use craft_ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 +use craft_ui::contract::Sizing;
-+use craft_ui::tile_grid::{CaptionPlace, ColumnRule, Tile, TileGrid};
++use craft_ui::tile_grid::{CaptionPlace, ColumnRule, GridZoom, Tile, TileGrid};
  use egui::{ColorImage, CornerRadius, Rect, Response, Ui, Vec2};
  
  use super::GroupLevel;
-@@ -94,6 +95,20 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
+@@ -82,6 +83,9 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
+     aspect: ThumbAspect,
+     /// The height of each tile's picture: a thumbnail size.
+     thumb_size: ThumbSize,
++    /// A drop-down list's card shape: when set, each card takes the gallery's aspect and this factor of the thumbnail
++    /// side, instead of a square card.
++    card_zoom: Option<f64>,
+     /// Where each tile shows its item's name: `CaptionPlace::Below` names it under the picture, in the caption role;
+     /// `None` (the default) and `Start` show no name. The name stays each tile's accessible name either way.
+     #[prop]
+@@ -94,6 +98,20 @@ pub struct Gallery<'a, K: Clone + Eq + Hash + Send + Sync + 'static> {
      menu: Option<ContextMenuRequest<K>>,
  }
  
@@ -262,7 +272,7 @@ index b11c1a0c9..be7b106b8 100644
 +    /// rather than in the ribbon: every preview is as wide as the menu, which scrolls them. The tile aspect is the
 +    /// gallery's (`Gallery::aspect`): set it wide.
 +    pub fn show_list(self, ui: &mut Ui) -> GalleryOutput<K> {
-+        let result = grid(ui, &self.common.label, self.items, self.current_at(), self.aspect, self.thumb_size, true);
++        let result = grid(ui, &self.common.label, self.items, self.current_at(), self.aspect, self.thumb_size, true, self.card_zoom);
 +        GalleryOutput {
 +            picked: result.picked.and_then(|at| self.items.get(at)).map(|item| item.key.clone()),
 +            menu: result.menu.and_then(|(at, point)| self.items.get(at).map(|item| ContextMenuRequest::new(item.key.clone(), point))),
@@ -274,7 +284,29 @@ index b11c1a0c9..be7b106b8 100644
  /// The remembered state of a gallery while it is shown.
  #[derive(Clone, Default)]
  struct State {
-@@ -343,18 +358,22 @@ impl ItemSource<usize> for Indexes {}
+@@ -121,6 +139,7 @@ impl<'a, K: Clone + Eq + Hash + Send + Sync + 'static> Gallery<'a, K> {
+             spare_buttons: false,
+             aspect: ThumbAspect::SQUARE,
+             thumb_size: ThumbSize::Medium,
++            card_zoom: None,
+             caption: CaptionPlace::None,
+             laid: Vec::new(),
+             column: Rect::NOTHING,
+@@ -158,6 +177,13 @@ impl<'a, K: Clone + Eq + Hash + Send + Sync + 'static> Gallery<'a, K> {
+         self
+     }
+ 
++    /// Shapes a drop-down list's cards by the gallery's aspect, `zoom` times the thumbnail side wide.
++    #[must_use]
++    pub fn list_cards(mut self, zoom: f64) -> Self {
++        self.card_zoom = Some(zoom);
++        self
++    }
++
+     /// Whether the tiles name their items under the pictures.
+     fn captioned(&self) -> bool {
+         self.caption == CaptionPlace::Below
+@@ -343,18 +369,26 @@ impl ItemSource<usize> for Indexes {}
  struct GridResult {
      picked: Option<usize>,
      menu: Option<(usize, egui::Pos2)>,
@@ -284,12 +316,16 @@ index b11c1a0c9..be7b106b8 100644
  /// The whole list as a grid of the same faces; a click or Enter picks, and a context request is forwarded. The
  /// grid sizes its columns from the room it is given.
 -fn grid<K>(ui: &mut Ui, label: &Label, items: &[GalleryItem<'_, K>], current: Option<usize>, aspect: ThumbAspect, size: ThumbSize) -> GridResult {
-+fn grid<K>(ui: &mut Ui, label: &Label, items: &[GalleryItem<'_, K>], current: Option<usize>, aspect: ThumbAspect, size: ThumbSize, list: bool) -> GridResult {
++fn grid<K>(ui: &mut Ui, label: &Label, items: &[GalleryItem<'_, K>], current: Option<usize>, aspect: ThumbAspect, size: ThumbSize, list: bool, card_zoom: Option<f64>) -> GridResult {
      let selection = Selection::new(current.into_iter().collect(), current, current);
      let grid = TileGrid::<usize>::new(label.clone()).select(SelectMode::Single).selection(Bind::given(selection));
 +    // A drop-down's list is one column of wide tiles, an item under the last, as tall as its items: the menu scrolls.
 +    // It is as wide as its one card (`Sizing::Content`): filling the menu would stretch every tile to its width.
 +    let grid = if list { grid.sizing(Sizing::Content).column_rule(ColumnRule::Exactly(1)).card_columns(1).thumb_size(size).natural_height(true) } else { grid };
++    let grid = match card_zoom {
++        Some(zoom) if list => grid.aspect(aspect.ratio()).zoom(GridZoom::Fixed(zoom)),
++        _ => grid,
++    };
      let out = grid.show_items(ui, &Indexes(items.len()), &mut |key, _| match items.get(*key) {
          Some(item) => Tile::new(item.label.clone()).picture(aspect, item.face.picture(aspect, size)),
          None => Tile::new(Label::default()),
@@ -299,12 +335,12 @@ index b11c1a0c9..be7b106b8 100644
      for event in out.response.events {
          match event {
              CollectionEvent::Activate(key) => result.picked = Some(key),
-@@ -679,7 +698,7 @@ impl<K: Clone + Eq + Hash + Send + Sync + 'static> Component for Gallery<'_, K>
+@@ -679,7 +713,7 @@ impl<K: Clone + Eq + Hash + Send + Sync + 'static> Component for Gallery<'_, K>
                  (**body)(ui, body_cx);
                  GridResult::default()
              }
 -            _ => grid(ui, &name, items, current, aspect, size),
-+            _ => grid(ui, &name, items, current, aspect, size, false),
++            _ => grid(ui, &name, items, current, aspect, size, false, None),
          });
          let Some(result) = shown else { return };
          if let Some(item) = result.picked.and_then(|at| items.get(at)) {
@@ -1258,6 +1294,22 @@ index 35dfddf52..035200225 100644
              Axis::Vertical => (rect.center_top(), rect.center_bottom()),
          };
          ui.draw().rule(RuleKind::Divider, from, to);
+diff --git a/crates/ui-widgets/src/list/row/thumb.rs b/crates/ui-widgets/src/list/row/thumb.rs
+index 53937883c..22b0aa16d 100644
+--- a/crates/ui-widgets/src/list/row/thumb.rs
++++ b/crates/ui-widgets/src/list/row/thumb.rs
+@@ -30,6 +30,11 @@ impl ThumbAspect {
+         Self((f32::from(wide) / f32::from(high.max(1))).max(f32::EPSILON))
+     }
+ 
++    /// The width over the height.
++    pub fn ratio(self) -> f32 {
++        self.0
++    }
++
+     pub(crate) fn high(self, width: f32) -> f32 {
+         width / self.0
+     }
 diff --git a/crates/ui-widgets/src/tabs/tab.rs b/crates/ui-widgets/src/tabs/tab.rs
 index 0f9698483..b95d510d3 100644
 --- a/crates/ui-widgets/src/tabs/tab.rs
