@@ -96,16 +96,22 @@ pub(crate) fn sync_hidden(app: &mut WordApp, ctx: &egui::Context) {
         ctx,
         item_gate::Labels { show: words("Show in the Ribbon", "إظهار في الشريط").to_string(), reset: words("Reset the Ribbon", "إعادة ضبط الشريط").to_string() },
     );
-    if !item_gate::hidden_items_set(ctx) {
+    // What the two sides held at the last sync: a saved list that changed since (the settings load after the first
+    // frame) goes to the ribbon; a ribbon that changed goes to the saved list.
+    let synced_id = egui::Id::new("ribbon-hidden-synced");
+    let synced: Option<Vec<String>> = ctx.data(|d| d.get_temp(synced_id));
+    let mut saved = app.ui.ribbon_hidden.clone();
+    saved.sort();
+    if !item_gate::hidden_items_set(ctx) || synced.as_ref().is_none_or(|s| *s != saved) {
         item_gate::set_hidden_items(ctx, app.ui.ribbon_hidden.iter().filter_map(|k| hidden_item(k)).collect());
+        ctx.data_mut(|d| d.insert_temp(synced_id, saved));
         return;
     }
     let mut now: Vec<String> = item_gate::hidden_items(ctx).into_iter().map(hidden_key).collect();
     now.sort();
     now.dedup();
-    let mut saved = app.ui.ribbon_hidden.clone();
-    saved.sort();
     if now != saved {
-        app.ui.ribbon_hidden = now;
+        app.ui.ribbon_hidden = now.clone();
+        ctx.data_mut(|d| d.insert_temp(synced_id, now));
     }
 }

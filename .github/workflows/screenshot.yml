@@ -216,10 +216,15 @@ jobs:
           sleep 25
           python3 ci/ctl_hide.py 7984 abababababababababababababababababababababababababababababababab "$PWD/shots" > shots/hide.log 2>&1
           kill %1 2>/dev/null
+          sleep 3
+          ./target/release/wordcraft --sample --control 7985 --control-token abababababababababababababababababababababababababababababababab > shots/app-hide2.log 2>&1 &
+          sleep 25
+          python3 ci/ctl_hide.py 7985 abababababababababababababababababababababababababababababababab "$PWD/shots" check > shots/hide2.log 2>&1
+          kill %2 2>/dev/null
           SH
           chmod +x hide.sh
           xvfb-run -a -s "-screen 0 1600x900x24" ./hide.sh
-          cat shots/hide.log | head -40
+          cat shots/hide.log shots/hide2.log | grep -v '^ui\.' | head -40
       - uses: actions/upload-artifact@v4
         if: always()
         with:

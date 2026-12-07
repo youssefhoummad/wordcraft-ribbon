@@ -3,6 +3,7 @@
 import json, socket, sys, time
 
 port, token, out = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+mode = sys.argv[4] if len(sys.argv) > 4 else "seed"
 s = socket.create_connection(("127.0.0.1", port), timeout=60)
 f = s.makefile("rw", encoding="utf-8", newline="\n")
 n = 0
@@ -25,6 +26,17 @@ def shot(name):
 
 
 call("auth", {"token": token})
+if mode == "check":
+    call("ui.backstage", {"value": False})
+    call("ui.resize", {"width": 1600, "height": 900})
+    time.sleep(3)
+    call("ui.tab", {"tab": "Layout"})
+    time.sleep(3)
+    shot("6-after-restart")
+    r = call("ui.inspect")
+    print("RIBBON_HIDDEN_RESTART", json.dumps(((r.get("result") or {}).get("ui") or {}).get("ribbonHidden")), flush=True)
+    call("app.quit")
+    sys.exit(0)
 call("ui.backstage", {"value": False})
 call("ui.resize", {"width": 1600, "height": 900})
 time.sleep(3)
@@ -50,4 +62,16 @@ time.sleep(3)
 for tab in ("Home", "Insert", "View"):
     call("ui.tab", {"tab": tab})
     shot(f"4-{tab.lower()}")
+# A real Hide through the menu: right click, then the first row.
+call("ui.tab", {"tab": "Layout"})
+time.sleep(2)
+call("ui.click", {"x": 1545, "y": 83, "coordinates": "screen", "button": "right"})
+time.sleep(1)
+shot("5-menu")
+call("ui.click", {"x": 1470, "y": 116, "coordinates": "screen"})
+time.sleep(2)
+shot("5-after-hide")
+r = call("ui.inspect")
+print("RIBBON_HIDDEN_AFTER_HIDE", json.dumps(((r.get("result") or {}).get("ui") or {}).get("ribbonHidden")), flush=True)
+time.sleep(8)
 call("app.quit")
