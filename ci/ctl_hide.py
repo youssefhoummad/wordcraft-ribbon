@@ -62,24 +62,38 @@ time.sleep(3)
 for tab in ("Home", "Insert", "View"):
     call("ui.tab", {"tab": tab})
     shot(f"4-{tab.lower()}")
-# The "..." popover shows the hidden items.
-call("ui.tab", {"tab": "Layout"})
-time.sleep(2)
-call("ui.click", {"x": 44, "y": 83, "coordinates": "screen"})
-time.sleep(1)
-shot("7-popup")
-call("ui.key", {"key": "Escape"})
-time.sleep(1)
-# A real Hide through the menu: right click, then the first row.
+def hidden(tag):
+    r = call("ui.inspect")
+    print(tag, json.dumps(((r.get("result") or {}).get("ui") or {}).get("ribbonHidden")), flush=True)
+
+
+def press(label, x, y):
+    """A menu row: by its label; else the pointer rests on it a second, then clicks."""
+    r = call("ui.click", {"label": label})
+    if not r.get("ok"):
+        call("ui.move", {"x": x, "y": y, "coordinates": "screen", "rest": 1})
+        call("ui.click", {"x": x, "y": y, "coordinates": "screen"})
+    time.sleep(2)
+
+
+# A real Hide through the menu: right click Margins' neighbour, then the Hide row.
 call("ui.tab", {"tab": "Layout"})
 time.sleep(2)
 call("ui.click", {"x": 1545, "y": 83, "coordinates": "screen", "button": "right"})
 time.sleep(1)
 shot("5-menu")
-call("ui.click", {"x": 1450, "y": 104, "coordinates": "screen"})
-time.sleep(2)
+press("إخفاء من الشريط", 1497, 114)
 shot("5-after-hide")
-r = call("ui.inspect")
-print("RIBBON_HIDDEN_AFTER_HIDE", json.dumps(((r.get("result") or {}).get("ui") or {}).get("ribbonHidden")), flush=True)
+hidden("RIBBON_HIDDEN_AFTER_HIDE")
+# The "..." popover shows the hidden items; a right click on one offers Show.
+call("ui.click", {"x": 44, "y": 83, "coordinates": "screen"})
+time.sleep(1)
+shot("7-popup")
+call("ui.click", {"x": 73, "y": 129, "coordinates": "screen", "button": "right"})
+time.sleep(1)
+shot("8-popup-menu")
+press("إظهار في الشريط", 100, 150)
+shot("8-after-show")
+hidden("RIBBON_HIDDEN_AFTER_SHOW")
 time.sleep(8)
 call("app.quit")
