@@ -57,6 +57,9 @@ fn hide_rows(ui: &mut Ui) {
         if !t.popup && MenuItem::new(words("Hide from the Ribbon", "إخفاء من الشريط")).show(ui).ran {
             item_gate::set_item_hidden(&ctx, t.group, t.index, true);
         }
+        if t.popup && MenuItem::new(words("Show in the Ribbon", "إظهار في الشريط")).show(ui).ran {
+            item_gate::set_item_hidden(&ctx, t.group, t.index, false);
+        }
     }
     if any && MenuItem::new(words("Reset the Ribbon", "إعادة ضبط الشريط")).show(ui).ran {
         item_gate::reset_hidden_items(&ctx);
