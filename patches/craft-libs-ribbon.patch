@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..965383100 100644
+index 0dc77e840..691dcce06 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -64,7 +64,7 @@ index 0dc77e840..965383100 100644
      let opener = match asker {
          Asker::Strip => openers.strip,
          Asker::Row => openers.row,
-@@ -310,9 +324,45 @@ fn context_menu(
+@@ -310,9 +324,48 @@ fn context_menu(
      }
      if !open {
          with_session(ui.ctx(), slot, |held: &mut HeldMenu| held.menu = None);
@@ -82,6 +82,8 @@ index 0dc77e840..965383100 100644
 +    use craft_ui::runtime::item_gate;
 +    let ctx = ui.ctx().clone();
 +    let pending = item_gate::take_clicked(&ctx).filter(|t| t.popup);
++    let pending_dbg = pending.is_some();
++    if pending_dbg { eprintln!("RIBBON_OVF_PENDING id={:?}", id); }
 +    let slot = id.with("held");
 +    let mut held = ctx.data(|d| d.get_temp::<(RibbonMenuRequest, item_gate::ItemTarget)>(slot));
 +    if let Some(target) = pending {
@@ -89,6 +91,7 @@ index 0dc77e840..965383100 100644
 +        held = Some((RibbonMenuRequest { command: None, at }, target));
 +    }
 +    if let Some((request, target)) = held.clone() {
++        eprintln!("RIBBON_OVF_MENU id={:?} pending={}", id, pending_dbg);
 +        item_gate::set_menu_target(&ctx, Some(target));
 +        let opener = ui.interact(ui.min_rect(), id.with("opener"), egui::Sense::hover());
 +        let mut open = true;
@@ -110,7 +113,7 @@ index 0dc77e840..965383100 100644
  /// Each tab owns a stable scroll body below the ribbon, shared by its placement and its position query.
  fn row_id(base: Id, key: &(impl Hash + Debug)) -> Id {
      base.with(("ribbon.row", key))
-@@ -328,6 +378,7 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -328,6 +381,7 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
      key: &T,
      (icons, launcher): (RibbonLook, &IconId),
      body: &mut impl FnMut(&mut RibbonRow<'_>, &T),
@@ -118,7 +121,7 @@ index 0dc77e840..965383100 100644
  ) -> RegionOutput {
      let place = tabs.iter().position(|tab| tab.key == *key).unwrap_or(0) as f32;
      Region::new()
-@@ -346,7 +397,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -346,7 +400,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                  row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
              };
              let launcher_side = cx.style::<Region>().map_or(0.0, |style| style.title);
@@ -129,7 +132,7 @@ index 0dc77e840..965383100 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,11 +427,54 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,11 +430,54 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
@@ -186,7 +189,7 @@ index 0dc77e840..965383100 100644
                  })
                  .inner;
          })
-@@ -431,7 +527,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -431,7 +530,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -209,7 +212,7 @@ index 0dc77e840..965383100 100644
      }
  }
  
-@@ -448,6 +558,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +561,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -222,7 +225,7 @@ index 0dc77e840..965383100 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +590,16 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +593,16 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -792,6 +795,32 @@ index 29882ff93..1b565316d 100644
  
  pub(crate) mod container_open;
  mod dismissal;
+diff --git a/crates/ui-contract/src/contract/overlay/dismissal.rs b/crates/ui-contract/src/contract/overlay/dismissal.rs
+index c36ba62c9..9df8e7d43 100644
+--- a/crates/ui-contract/src/contract/overlay/dismissal.rs
++++ b/crates/ui-contract/src/contract/overlay/dismissal.rs
+@@ -20,6 +20,21 @@ pub(super) fn dismissal(
+     anchor: Rect,
+     scope: Option<FocusPolicy>,
+     memory: &mut LayerMemory,
++) -> Option<CloseReason> {
++    let out = dismissal_inner(ctx, layer, rect, anchor, scope, memory);
++    if let Some(reason) = &out {
++        eprintln!("RIBBON_DISMISS id={:?} reason={:?} rect={:?}", layer.id, reason, rect);
++    }
++    out
++}
++
++fn dismissal_inner(
++    ctx: &Context,
++    layer: &Layer<'_>,
++    rect: Rect,
++    anchor: Rect,
++    scope: Option<FocusPolicy>,
++    memory: &mut LayerMemory,
+ ) -> Option<CloseReason> {
+     let dismiss = layer.overlay.dismiss;
+     // Both start from actual layer membership; any opt-in opener Escape eligibility is handled separately.
 diff --git a/crates/ui-contract/src/contract/overlay/host.rs b/crates/ui-contract/src/contract/overlay/host.rs
 index 7e467d94e..f6433f7f1 100644
 --- a/crates/ui-contract/src/contract/overlay/host.rs
@@ -1125,15 +1154,24 @@ index 9a52166f6..1e1493d35 100644
  pub mod layout_memory;
  pub(crate) mod lazy;
 diff --git a/crates/ui-contract/src/runtime/overlay.rs b/crates/ui-contract/src/runtime/overlay.rs
-index ea4c6c871..86fcc22d7 100644
+index ea4c6c871..2494b8af9 100644
 --- a/crates/ui-contract/src/runtime/overlay.rs
 +++ b/crates/ui-contract/src/runtime/overlay.rs
-@@ -420,6 +420,46 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
+@@ -393,6 +393,7 @@ pub(crate) fn open_state(ctx: &Context) -> Vec<(Id, bool)> {
+ 
+ /// Queues a close of the layer `id` (a popup or a container). The owner's step 9 or `OverlayUi::show` collects it and
+ /// step 15 writes it.
++#[track_caller]
+ pub fn request_close(ctx: &Context, id: Id, why: CloseReason) {
+     if !crate::runtime::measure::effect(ctx, "overlay::request_close") {
+         return;
+@@ -420,6 +421,48 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
      close_popups_except(ctx, &[modal], true);
  }
  
 +/// Opening a popup closes the popups already open beside it (same parent layer, shown last frame): a row of dropdowns
 +/// keeps one open, whether or not the press that opened this one reached the others as an outside press.
++#[track_caller]
 +pub(crate) fn close_sibling_popups(ctx: &Context, id: Id) {
 +    if !crate::runtime::measure::effect(ctx, "overlay::close_sibling_popups") {
 +        return;
@@ -1172,9 +1210,20 @@ index ea4c6c871..86fcc22d7 100644
 +    }
 +}
 +
++#[track_caller]
  fn close_popups_except(ctx: &Context, inside: &[Id], for_modal: bool) {
      if !crate::runtime::measure::effect(ctx, "overlay::close_popups") {
          return;
+@@ -445,7 +488,9 @@ fn close_popups_except(ctx: &Context, inside: &[Id], for_modal: bool) {
+     }
+ }
+ 
++#[track_caller]
+ fn push_close(ctx: &Context, id: Id, why: CloseReason, carried: bool) {
++    eprintln!("RIBBON_PUSH_CLOSE id={:?} why={:?} carried={} at {}", id, why, carried, std::panic::Location::caller());
+     let frame = pass::root_frame_nr(ctx);
+     pass_state::with::<Closes, _>(ctx, |closes| {
+         if carried {
 diff --git a/crates/ui-contract/src/style/paint.rs b/crates/ui-contract/src/style/paint.rs
 index 2f20404b0..ee1b05471 100644
 --- a/crates/ui-contract/src/style/paint.rs
