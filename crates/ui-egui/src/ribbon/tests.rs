@@ -1588,3 +1588,43 @@ fn picture_and_shape_size_fields_show_unit_hints() {
         assert!(h.query_by_label_contains(expected).is_some(), "{tab} W: hover tooltip shows unit hint");
     }
 }
+
+#[test]
+fn ribbon_hidden_items_round_trip_and_reset() {
+    use craft::ui::runtime::item_gate;
+    let ctx = egui::Context::default();
+    let mut app = WordApp::default();
+    app.ui.ribbon_hidden = vec!["17:2".into()];
+    super::context_menu::sync_hidden(&mut app, &ctx);
+    assert_eq!(item_gate::hidden_in(&ctx, 17), vec![2]);
+    item_gate::set_item_hidden(&ctx, 17, 4, true);
+    item_gate::set_item_hidden(&ctx, 17, 4, true);
+    super::context_menu::sync_hidden(&mut app, &ctx);
+    assert_eq!(app.ui.ribbon_hidden, vec!["17:2", "17:4"]);
+    let saved = serde_json::to_string(&app.prefs()).unwrap();
+    let prefs: crate::prefs::Prefs = serde_json::from_str(&saved).unwrap();
+    let mut restored = WordApp::default();
+    restored.apply_prefs(prefs);
+    let new_ctx = egui::Context::default();
+    super::context_menu::sync_hidden(&mut restored, &new_ctx);
+    assert_eq!(item_gate::hidden_in(&new_ctx, 17), vec![2, 4]);
+    item_gate::set_item_hidden(&new_ctx, 17, 2, false);
+    super::context_menu::sync_hidden(&mut restored, &new_ctx);
+    assert_eq!(restored.ui.ribbon_hidden, vec!["17:4"]);
+    item_gate::reset_hidden_items(&new_ctx);
+    super::context_menu::sync_hidden(&mut restored, &new_ctx);
+    assert!(restored.ui.ribbon_hidden.is_empty());
+}
+
+#[test]
+fn ribbon_hidden_items_accept_late_settings_and_reject_bad_keys() {
+    use craft::ui::runtime::item_gate;
+    let ctx = egui::Context::default();
+    let mut app = WordApp::default();
+    super::context_menu::sync_hidden(&mut app, &ctx);
+    app.ui.ribbon_hidden = vec!["42:3".into(), "bad".into()];
+    super::context_menu::sync_hidden(&mut app, &ctx);
+    assert_eq!(item_gate::hidden_in(&ctx, 42), vec![3]);
+    assert!(super::context_menu::hidden_item("bad").is_none());
+    assert!(super::context_menu::hidden_item("42:no").is_none());
+}

@@ -36,6 +36,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build
         run: cargo build --release -p wordcraft
+      - name: Test hidden ribbon preferences
+        run: cargo test -p wordcraft-ui-egui --lib ribbon_hidden_items
       - name: Run under Xvfb and capture
         if: ${{ inputs.quick != 'true' }}
         run: |
