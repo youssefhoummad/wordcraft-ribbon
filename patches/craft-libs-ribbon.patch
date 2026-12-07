@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..691dcce06 100644
+index 0dc77e840..35ae02432 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -64,14 +64,14 @@ index 0dc77e840..691dcce06 100644
      let opener = match asker {
          Asker::Strip => openers.strip,
          Asker::Row => openers.row,
-@@ -310,9 +324,48 @@ fn context_menu(
+@@ -310,7 +324,51 @@ fn context_menu(
      }
      if !open {
          with_session(ui.ctx(), slot, |held: &mut HeldMenu| held.menu = None);
 +        craft_ui::runtime::item_gate::set_menu_target(ui.ctx(), None);
-     }
- }
- 
++    }
++}
++
 +/// The context menu of an overflow item belongs to the overflow's layer family.
 +/// Drawing it here keeps the overflow visible while the menu takes focus and input.
 +fn overflow_context_menu(
@@ -80,6 +80,11 @@ index 0dc77e840..691dcce06 100644
 +    body: &mut dyn FnMut(&mut Ui, &RibbonMenuRequest, &mut BodyCx<'_>),
 +) {
 +    use craft_ui::runtime::item_gate;
++    // A sizing pass only measures the popover's body: a menu opened there would close the popover as its sibling.
++    if ui.is_sizing_pass() {
++        eprintln!("RIBBON_OVF_SIZING_SKIP");
++        return;
++    }
 +    let ctx = ui.ctx().clone();
 +    let pending = item_gate::take_clicked(&ctx).filter(|t| t.popup);
 +    let pending_dbg = pending.is_some();
@@ -103,17 +108,15 @@ index 0dc77e840..691dcce06 100644
 +            .open(Bind::bound(&mut open))
 +            .show(ui, |ui, cx| body(ui, &request, cx));
 +        if !open || shown.output.closed.is_some() { held = None; }
-+    }
+     }
 +    ctx.data_mut(|d| {
 +        if let Some(held) = held { d.insert_temp(slot, held); }
 +        else { d.remove::<(RibbonMenuRequest, item_gate::ItemTarget)>(slot); }
 +    });
-+}
-+
+ }
+ 
  /// Each tab owns a stable scroll body below the ribbon, shared by its placement and its position query.
- fn row_id(base: Id, key: &(impl Hash + Debug)) -> Id {
-     base.with(("ribbon.row", key))
-@@ -328,6 +381,7 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -328,6 +386,7 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
      key: &T,
      (icons, launcher): (RibbonLook, &IconId),
      body: &mut impl FnMut(&mut RibbonRow<'_>, &T),
@@ -121,7 +124,7 @@ index 0dc77e840..691dcce06 100644
  ) -> RegionOutput {
      let place = tabs.iter().position(|tab| tab.key == *key).unwrap_or(0) as f32;
      Region::new()
-@@ -346,7 +400,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -346,7 +405,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                  row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
              };
              let launcher_side = cx.style::<Region>().map_or(0.0, |style| style.title);
@@ -132,7 +135,7 @@ index 0dc77e840..691dcce06 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,11 +430,54 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,11 +435,54 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
@@ -189,7 +192,7 @@ index 0dc77e840..691dcce06 100644
                  })
                  .inner;
          })
-@@ -431,7 +530,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -431,7 +535,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -212,7 +215,7 @@ index 0dc77e840..691dcce06 100644
      }
  }
  
-@@ -448,6 +561,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +566,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -225,7 +228,7 @@ index 0dc77e840..691dcce06 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +593,16 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +598,16 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -1154,7 +1157,7 @@ index 9a52166f6..1e1493d35 100644
  pub mod layout_memory;
  pub(crate) mod lazy;
 diff --git a/crates/ui-contract/src/runtime/overlay.rs b/crates/ui-contract/src/runtime/overlay.rs
-index ea4c6c871..2494b8af9 100644
+index ea4c6c871..a47318fd0 100644
 --- a/crates/ui-contract/src/runtime/overlay.rs
 +++ b/crates/ui-contract/src/runtime/overlay.rs
 @@ -393,6 +393,7 @@ pub(crate) fn open_state(ctx: &Context) -> Vec<(Id, bool)> {
@@ -1165,7 +1168,7 @@ index ea4c6c871..2494b8af9 100644
  pub fn request_close(ctx: &Context, id: Id, why: CloseReason) {
      if !crate::runtime::measure::effect(ctx, "overlay::request_close") {
          return;
-@@ -420,6 +421,48 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
+@@ -420,6 +421,51 @@ pub(crate) fn close_popups_under_modal(ctx: &Context, modal: Id) {
      close_popups_except(ctx, &[modal], true);
  }
  
@@ -1177,6 +1180,9 @@ index ea4c6c871..2494b8af9 100644
 +        return;
 +    }
 +    let parent = drawing_parent(ctx);
++    with_pass(ctx, |pass| {
++        eprintln!("RIBBON_SIBLINGS new={:?} parent={:?} drawing={:?} last={:?}", id, parent, pass.drawing.iter().map(|d| d.0).collect::<Vec<_>>(), pass.last.iter().map(|e| (e.id, e.parent)).collect::<Vec<_>>());
++    });
 +    let siblings: Vec<Id> = with_pass(ctx, |pass| {
 +        pass.last
 +            .iter()
@@ -1214,7 +1220,7 @@ index ea4c6c871..2494b8af9 100644
  fn close_popups_except(ctx: &Context, inside: &[Id], for_modal: bool) {
      if !crate::runtime::measure::effect(ctx, "overlay::close_popups") {
          return;
-@@ -445,7 +488,9 @@ fn close_popups_except(ctx: &Context, inside: &[Id], for_modal: bool) {
+@@ -445,7 +491,9 @@ fn close_popups_except(ctx: &Context, inside: &[Id], for_modal: bool) {
      }
  }
  
