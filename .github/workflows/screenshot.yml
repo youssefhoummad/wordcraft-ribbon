@@ -37,7 +37,10 @@ jobs:
       - name: Build
         run: cargo build --release -p wordcraft
       - name: Test hidden ribbon preferences
-        run: cargo test -p wordcraft-ui-egui --lib ribbon_hidden_items
+        run: |
+          cargo test -p wordcraft-ui-egui --lib ribbon_hidden_items
+          cargo test -p wordcraft-ui-egui --lib ribbon_fold_and_hidden_items_partition_row_and_overflow
+          cargo test -p wordcraft-ui-egui --lib status_bar
       - name: Run under Xvfb and capture
         if: ${{ inputs.quick != 'true' }}
         run: |

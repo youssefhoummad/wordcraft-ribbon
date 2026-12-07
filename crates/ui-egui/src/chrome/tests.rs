@@ -1252,3 +1252,17 @@ fn the_title_bar_search_keeps_its_index_until_the_commands_or_the_language_chang
         assert!(!std::sync::Arc::ptr_eq(&rebuilt, &index(&h)), "another interface language builds it again");
     }
 }
+
+#[test]
+fn status_bar_controls_are_vertically_centred() {
+    use egui::accesskit::Role;
+    let h = harness(new_app());
+    let bar = h.get_by_role_and_label(Role::Status, "Status Bar").rect();
+    for (role, name) in [(Role::Button, "Focus"), (Role::Button, "Read Mode"),
+        (Role::Button, "Print Layout"), (Role::Button, "Web Layout"),
+        (Role::Button, "Zoom Out"), (Role::Slider, "Zoom"), (Role::Button, "Zoom In")] {
+        let r = h.get_by_role_and_label(role, name).rect();
+        assert!((r.center().y - bar.center().y).abs() <= 1.0, "{name}: {r:?}, bar {bar:?}");
+        assert!(bar.expand(0.5).contains_rect(r), "{name} extends outside status bar");
+    }
+}

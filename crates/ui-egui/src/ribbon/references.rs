@@ -55,7 +55,7 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 },
             );
             Button::command(CommandRef::with_params("references.updateToc", json!({})))
-                .label(crate::tl!("Update Table"))
+                .label(reference_update_label("references.updateToc"))
                 .icon(IconId::new("updateTable"))
                 .show(ui);
         });
@@ -142,11 +142,11 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (key, label, tip, id) in [
                 ("tableOfFigures", "Insert Table of Figures", "Insert Table of Figures", "references.tableOfFigures"),
-                ("update", "Update Table", "Update Table of Figures", "references.updateFigures"),
+                ("update", "Update Table of Figures", "Update Table of Figures", "references.updateFigures"),
                 ("crossRef", "Cross-reference", "Cross-reference", "insert.crossReference"),
             ] {
                 Button::command(CommandRef::with_params(id, json!({})))
-                    .label(crate::tl!(label))
+                    .label(if id == "references.updateFigures" { reference_update_label(id) } else { crate::tl!(label).to_string() })
                     .icon(crate::icons::spec(key))
                     .tooltip(crate::tl!(tip))
                     .show(ui);
@@ -176,7 +176,9 @@ pub(super) fn references(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 ("tableOfAuthorities", "Insert Table of Authorities", "references.tableOfAuthorities"),
                 ("update", "Update Table", "references.updateAuthorities"),
             ] {
-                Button::command(CommandRef::with_params(id, json!({}))).label(crate::tl!(label)).icon(crate::icons::spec(key)).show(ui);
+                Button::command(CommandRef::with_params(id, json!({})))
+                    .label(if id == "references.updateAuthorities" { reference_update_label(id) } else { crate::tl!(label).to_string() })
+                    .icon(crate::icons::spec(key)).show(ui);
             }
         });
     });
@@ -218,4 +220,18 @@ pub(super) fn zotero(row: &mut RibbonRow<'_>, _app: &mut WordApp) {
         big(ui, "docPrefs", "Document\nPreferences", "ui.zotero.setDocPrefs");
         big(ui, "unlinkCitations", "Unlink\nCitations", "ui.zotero.removeCodes");
     });
+}
+
+/// Different update commands must not look like copies in the flat overflow.
+fn reference_update_label(id: &str) -> String {
+    let ar = crate::i18n::current().code().starts_with("ar");
+    match (id, ar) {
+        ("references.updateToc", true) => "تحديث جدول المحتويات",
+        ("references.updateFigures", true) => "تحديث جدول الرسوم التوضيحية",
+        ("references.updateAuthorities", true) => "تحديث جدول المصادر القانونية",
+        ("references.updateToc", false) => "Update Table of Contents",
+        ("references.updateFigures", false) => "Update Table of Figures",
+        ("references.updateAuthorities", false) => "Update Table of Authorities",
+        _ => "Update",
+    }.to_string()
 }

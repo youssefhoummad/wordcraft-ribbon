@@ -7,6 +7,7 @@ use craft::behavior::IconId;
 use craft::keymap::CommandRef;
 use craft::theme::ControlSize;
 use craft::theme::variant::Variant;
+use craft::ui::style::GlyphRole;
 use craft::ui::bars::{Bar, BarKind};
 use craft::ui::buttons::{Button, ButtonOutput, IconButton, ToggleButton};
 use craft::ui::contract::{Bind, BodyCx, Gap, Props as _, Show as _, ShowContainer as _, TooltipSpec, Trigger};
@@ -37,13 +38,16 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     // borrow below succeeds.
     let app = RefCell::new(app);
     let (page, group) = (std::cell::Cell::new(None), std::cell::Cell::new(None));
+    // Place the bar in the full status slot, not at its content-sized baseline.
+    // Explicit placement keeps both readouts and trailing controls on the slot's centre line.
+    let slot = ui.max_rect();
     let bar = Bar::new(tl!("Status Bar").to_string(), BarKind::Status)
         .trailing(|ui, _| {
             if let Ok(mut a) = app.try_borrow_mut() {
                 group.set(controls(&mut a, ui, step));
             }
         })
-        .show(ui, |ui, _| {
+        .show_at(ui, slot, |ui, _| {
             if let Ok(mut a) = app.try_borrow_mut() {
                 page.set(Some(readouts(&mut a, ui)));
             }
@@ -213,11 +217,12 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
     let mut rects = Vec::new();
     let _ = Row::new().gap(Gap::Section).show(ui, |ui, _| {
         let focus = if fit >= 2 {
-            IconButton::command(IconId::new("focus"), CommandRef::new("view.focus")).label(tl!("Focus").to_string()).show(ui).response
+            IconButton::command(IconId::new("focus"), CommandRef::new("view.focus")).glyphs(GlyphRole::Tool).label(tl!("Focus").to_string()).show(ui).response
         } else {
             Button::command(CommandRef::new("view.focus"))
                 .label(tl!("Focus").to_string())
                 .icon(IconId::new("focus"))
+                .glyphs(GlyphRole::Tool)
                 .variant(Variant::GHOST)
                 .show(ui)
                 .response
@@ -237,6 +242,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
                     .command(CommandRef::new(id))
                     .icon(crate::icons::spec(icon))
                     .icon_only()
+                    .glyphs(GlyphRole::Tool)
                     .tooltip(TooltipSpec::new(name.to_string()))
                     .show(ui);
                 rects.push(out.response().rect);
@@ -256,6 +262,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
         };
         let _ = Row::new().show(ui, |ui, _| {
             let out = IconButton::new(IconId::new("wordcraft.minus"))
+                .glyphs(GlyphRole::Tool)
                 .label(tl!("Zoom Out").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom Out").to_string()))
                 .show(ui);
@@ -281,6 +288,7 @@ fn controls(app: &mut WordApp, ui: &mut Ui, fit: usize) -> Option<egui::Rect> {
                 }
             }
             let out = IconButton::new(IconId::new("wordcraft.plus"))
+                .glyphs(GlyphRole::Tool)
                 .label(tl!("Zoom In").to_string())
                 .tooltip(TooltipSpec::new(tl!("Zoom In").to_string()))
                 .show(ui);

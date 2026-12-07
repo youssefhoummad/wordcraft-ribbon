@@ -26,6 +26,21 @@ def shot(name):
 
 
 call("auth", {"token": token})
+call("ui.backstage", {"value": False})
+for width in (1668, 1280):
+    call("ui.resize", {"width": width, "height": 900})
+    call("ui.tab", {"tab": "References"})
+    time.sleep(3)
+    shot(f"status-references-{width}")
+    r = call("ui.accessTree")
+    with open(f"{out}/references-tree-{width}.json", "w") as dump:
+        json.dump(r, dump, ensure_ascii=False)
+# Inspect the References overflow at a known small width.
+call("ui.resize", {"width": 760, "height": 900})
+time.sleep(3)
+r = call("ui.click", {"label": "More commands"})
+shot("references-overflow-760")
+call("ui.key", {"key": "Escape"})
 if mode == "check":
     call("ui.backstage", {"value": False})
     call("ui.resize", {"width": 1600, "height": 900})

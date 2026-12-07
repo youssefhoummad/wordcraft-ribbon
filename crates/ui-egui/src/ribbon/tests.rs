@@ -1628,3 +1628,32 @@ fn ribbon_hidden_items_accept_late_settings_and_reject_bad_keys() {
     assert!(super::context_menu::hidden_item("bad").is_none());
     assert!(super::context_menu::hidden_item("42:no").is_none());
 }
+
+#[test]
+fn ribbon_fold_and_hidden_items_partition_row_and_overflow() {
+    use craft::ui::runtime::item_gate::{self, Hide};
+    // All fold boundaries and hide masks: every command belongs to exactly one side.
+    for count in 1..=8 {
+        for kept in 0..=count {
+            for mask in 0..(1_usize << count) {
+                let ctx = egui::Context::default();
+                let layer = egui::LayerId::background();
+                let hidden: Vec<usize> = (0..count).filter(|i| mask & (1 << i) != 0).collect();
+                let mut sides = [Vec::new(), Vec::new()];
+                for (side, hide) in [Hide::From(kept), Hide::Before(kept)].into_iter().enumerate() {
+                    item_gate::begin(&ctx, layer, hide, 9, hidden.clone());
+                    for i in 0..count {
+                        let e = item_gate::enter(&ctx, layer, "Button").unwrap();
+                        assert_eq!(e.item, i);
+                        if !e.hide { sides[side].push(i); }
+                        item_gate::leave(&ctx, e, 24.0);
+                    }
+                    item_gate::end(&ctx);
+                }
+                for i in 0..count {
+                    assert_ne!(sides[0].contains(&i), sides[1].contains(&i), "count={count} kept={kept} mask={mask} item={i}");
+                }
+            }
+        }
+    }
+}
