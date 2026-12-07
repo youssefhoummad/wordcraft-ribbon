@@ -49,14 +49,12 @@ fn words(english: &'static str, arabic: &'static str) -> &'static str {
 fn hide_rows(ui: &mut Ui) {
     let ctx = ui.ctx().clone();
     let target = item_gate::menu_target(&ctx);
-    eprintln!("RIBDBG hide_rows target={:?}", target.map(|t| (t.group, t.index, t.popup)));
     let any = !item_gate::hidden_items(&ctx).is_empty();
     if target.is_none_or(|t| t.popup) && !any {
         return;
     }
     if let Some(t) = target {
         if !t.popup && MenuItem::new(words("Hide from the Ribbon", "إخفاء من الشريط")).show(ui).ran {
-            eprintln!("RIBDBG hide ran group={} index={}", t.group, t.index);
             item_gate::set_item_hidden(&ctx, t.group, t.index, true);
         }
     }
@@ -104,13 +102,6 @@ pub(crate) fn sync_hidden(app: &mut WordApp, ctx: &egui::Context) {
     let synced: Option<Vec<String>> = ctx.data(|d| d.get_temp(synced_id));
     let mut saved = app.ui.ribbon_hidden.clone();
     saved.sort();
-    {
-        let dbg = egui::Id::new(("dbg-sync", saved.clone()));
-        if ctx.data(|d| d.get_temp::<bool>(dbg)).is_none() {
-            ctx.data_mut(|d| d.insert_temp(dbg, true));
-            eprintln!("RIBDBG sync saved={:?} synced={:?} set={}", saved, synced, item_gate::hidden_items_set(ctx));
-        }
-    }
     if !item_gate::hidden_items_set(ctx) || synced.as_ref().is_none_or(|s| *s != saved) {
         item_gate::set_hidden_items(ctx, app.ui.ribbon_hidden.iter().filter_map(|k| hidden_item(k)).collect());
         ctx.data_mut(|d| d.insert_temp(synced_id, saved));
