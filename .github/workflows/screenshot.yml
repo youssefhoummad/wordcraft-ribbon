@@ -1,6 +1,10 @@
 name: Screenshot (Linux, virtual display)
 on:
   workflow_dispatch:
+    inputs:
+      quick:
+        description: only the hide and show step
+        default: 'false'
 jobs:
   shot:
     runs-on: ubuntu-latest
@@ -33,6 +37,7 @@ jobs:
       - name: Build
         run: cargo build --release -p wordcraft
       - name: Run under Xvfb and capture
+        if: ${{ inputs.quick != 'true' }}
         run: |
           mkdir -p shots ~/.config/wordcraft
           printf 'schema_version = 1\nlanguage = "ar"\nbackstage = false\n' > ~/.config/wordcraft/config.toml
@@ -169,6 +174,7 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x900x24" ./hide.sh
           cat shots/hide.log shots/hide2.log | grep -v '^ui\.' | head -40
       - name: Control-port screenshots (tabs, table and shape contextual tabs)
+        if: ${{ inputs.quick != 'true' }}
         continue-on-error: true
         run: |
           mkdir -p shots
