@@ -1593,7 +1593,7 @@ fn picture_and_shape_size_fields_show_unit_hints() {
 fn ribbon_hidden_items_round_trip_and_reset() {
     use craft::ui::runtime::item_gate;
     let ctx = egui::Context::default();
-    let mut app = WordApp::default();
+    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
     app.ui.ribbon_hidden = vec!["17:2".into()];
     super::context_menu::sync_hidden(&mut app, &ctx);
     assert_eq!(item_gate::hidden_in(&ctx, 17), vec![2]);
@@ -1603,7 +1603,7 @@ fn ribbon_hidden_items_round_trip_and_reset() {
     assert_eq!(app.ui.ribbon_hidden, vec!["17:2", "17:4"]);
     let saved = serde_json::to_string(&app.prefs()).unwrap();
     let prefs: crate::prefs::Prefs = serde_json::from_str(&saved).unwrap();
-    let mut restored = WordApp::default();
+    let mut restored = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
     restored.apply_prefs(prefs);
     let new_ctx = egui::Context::default();
     super::context_menu::sync_hidden(&mut restored, &new_ctx);
@@ -1620,7 +1620,7 @@ fn ribbon_hidden_items_round_trip_and_reset() {
 fn ribbon_hidden_items_accept_late_settings_and_reject_bad_keys() {
     use craft::ui::runtime::item_gate;
     let ctx = egui::Context::default();
-    let mut app = WordApp::default();
+    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
     super::context_menu::sync_hidden(&mut app, &ctx);
     app.ui.ribbon_hidden = vec!["42:3".into(), "bad".into()];
     super::context_menu::sync_hidden(&mut app, &ctx);
