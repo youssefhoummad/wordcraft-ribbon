@@ -145,6 +145,29 @@ jobs:
           xvfb-run -a -s "-screen 0 1600x900x24" ./shoot.sh w1600
           xvfb-run -a -s "-screen 0 1920x1080x24" ./shoot.sh w1900 1900 1060
           tail -5 shots/app-w1600.log
+      - name: Hide and show ribbon items (seeded, right click, narrow)
+        continue-on-error: true
+        run: |
+          mkdir -p shots
+          cat > hide.sh <<'SH'
+          #!/bin/bash
+          # The app keeps its settings under the account's home, whatever HOME says.
+          rm -rf "$HOME/.config/wordcraft"; mkdir -p "$HOME/.config/wordcraft"
+          printf 'schema_version = 1\nlanguage = "ar"\nbackstage = false\nribbonHidden = ["1256241359262402641:1", "10787470723413332034:0"]\n' > "$HOME/.config/wordcraft/config.toml"
+          export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9
+          ./target/release/wordcraft --sample --control 7984 --control-token abababababababababababababababababababababababababababababababab > shots/app-hide.log 2>&1 &
+          sleep 25
+          python3 ci/ctl_hide.py 7984 abababababababababababababababababababababababababababababababab "$PWD/shots" > shots/hide.log 2>&1
+          kill %1 2>/dev/null
+          sleep 3
+          ./target/release/wordcraft --sample --control 7985 --control-token abababababababababababababababababababababababababababababababab > shots/app-hide2.log 2>&1 &
+          sleep 25
+          python3 ci/ctl_hide.py 7985 abababababababababababababababababababababababababababababababab "$PWD/shots" check > shots/hide2.log 2>&1
+          kill %2 2>/dev/null
+          SH
+          chmod +x hide.sh
+          xvfb-run -a -s "-screen 0 1600x900x24" ./hide.sh
+          cat shots/hide.log shots/hide2.log | grep -v '^ui\.' | head -40
       - name: Control-port screenshots (tabs, table and shape contextual tabs)
         continue-on-error: true
         run: |
@@ -202,29 +225,6 @@ jobs:
           chmod +x ctl.sh
           xvfb-run -a -s "-screen 0 1600x900x24" ./ctl.sh
           cat shots/ctl.log | head -60
-      - name: Hide and show ribbon items (seeded, right click, narrow)
-        continue-on-error: true
-        run: |
-          mkdir -p shots
-          cat > hide.sh <<'SH'
-          #!/bin/bash
-          export HOME=/tmp/home-hide
-          rm -rf "$HOME"; mkdir -p "$HOME/.config/wordcraft"
-          printf 'schema_version = 1\nlanguage = "ar"\nbackstage = false\nribbonHidden = ["1256241359262402641:1", "10787470723413332034:0"]\n' > "$HOME/.config/wordcraft/config.toml"
-          export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9
-          ./target/release/wordcraft --sample --control 7984 --control-token abababababababababababababababababababababababababababababababab > shots/app-hide.log 2>&1 &
-          sleep 25
-          python3 ci/ctl_hide.py 7984 abababababababababababababababababababababababababababababababab "$PWD/shots" > shots/hide.log 2>&1
-          kill %1 2>/dev/null
-          sleep 3
-          ./target/release/wordcraft --sample --control 7985 --control-token abababababababababababababababababababababababababababababababab > shots/app-hide2.log 2>&1 &
-          sleep 25
-          python3 ci/ctl_hide.py 7985 abababababababababababababababababababababababababababababababab "$PWD/shots" check > shots/hide2.log 2>&1
-          kill %2 2>/dev/null
-          SH
-          chmod +x hide.sh
-          xvfb-run -a -s "-screen 0 1600x900x24" ./hide.sh
-          cat shots/hide.log shots/hide2.log | grep -v '^ui\.' | head -40
       - uses: actions/upload-artifact@v4
         if: always()
         with:
