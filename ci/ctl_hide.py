@@ -35,12 +35,18 @@ for width in (1668, 1280):
     r = call("ui.accessTree")
     with open(f"{out}/references-tree-{width}.json", "w") as dump:
         json.dump(r, dump, ensure_ascii=False)
-# Inspect the References overflow at a known small width.
-call("ui.resize", {"width": 760, "height": 900})
-time.sleep(3)
-r = call("ui.click", {"label": "More commands"})
-shot("references-overflow-760")
-call("ui.key", {"key": "Escape"})
+# The same logical item must not appear in both the row and overflow.
+for tab in ("References", "Home", "Insert", "Draw", "Design", "Layout", "Review", "View", "Mailings"):
+    for width in (1280, 1668):
+        call("ui.resize", {"width": width, "height": 900})
+        call("ui.tab", {"tab": tab})
+        time.sleep(2)
+        call("ui.click", {"label": "…"})
+        shot(f"overflow-{tab.lower()}-{width}")
+        r = call("ui.accessTree")
+        with open(f"{out}/overflow-tree-{tab.lower()}-{width}.json", "w") as dump:
+            json.dump(r, dump, ensure_ascii=False)
+        call("ui.key", {"key": "Escape"})
 if mode == "check":
     call("ui.backstage", {"value": False})
     call("ui.resize", {"width": 1600, "height": 900})
