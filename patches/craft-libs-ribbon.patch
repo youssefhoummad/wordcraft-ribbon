@@ -1,5 +1,5 @@
 diff --git a/crates/menu/src/ribbon.rs b/crates/menu/src/ribbon.rs
-index 0dc77e840..da5c3faa3 100644
+index 0dc77e840..965383100 100644
 --- a/crates/menu/src/ribbon.rs
 +++ b/crates/menu/src/ribbon.rs
 @@ -150,6 +150,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
@@ -10,7 +10,37 @@ index 0dc77e840..da5c3faa3 100644
          let current = self.current();
          let minimised = self.minimised.as_mut().and_then(|bind| bind.reborrow().get()).and_then(|value| value.same().copied()).unwrap_or(false);
          let id = self.id.unwrap_or_else(|| ui.scope_id().with(self.label.as_str()));
-@@ -278,6 +279,7 @@ fn context_menu(
+@@ -157,6 +158,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
+         let trailing = self.trailing;
+         let icons = self.icons;
+         let launcher = self.launcher.clone();
++        let popup_context = std::cell::RefCell::new(self.context_menu.take());
+         let strip_label = self.label.clone();
+         let label_of = |key: &T| tabs.iter().find(|tab| tab.key == *key).map_or(Label::Empty, |tab| tab.label.clone());
+         let role_of = |key: &T| tabs.iter().find(|tab| tab.key == *key).map_or(TabRole::Standard, |tab| tab.role);
+@@ -186,7 +188,11 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
+                     |overrides| {
+                         overrides.values.set(icons);
+                     },
+-                    |ui| show_row(ui, id, tabs, key, (icons, &launcher), &mut body),
++                    |ui| show_row(ui, id, tabs, key, (icons, &launcher), &mut body, &mut |ui| {
++                        if let Some(menu) = popup_context.borrow_mut().as_deref_mut() {
++                            overflow_context_menu(ui, id.with("overflow-context"), menu);
++                        }
++                    }),
+                 )),
+                 _ => None,
+             };
+@@ -219,7 +225,7 @@ impl<'a, T: Clone + Eq + Hash + Send + Sync + Debug + 'static> Ribbon<'a, T> {
+         if let Some(request) = region.as_ref().and_then(|region| row_request(region, controls.as_deref())) {
+             asked = Some((request, Asker::Row));
+         }
+-        if let Some(body) = self.context_menu.take() {
++        if let Some(body) = popup_context.into_inner() {
+             // Every control the menu answers for offers it on its node, as an opener on the control would.
+             for element in controls.iter().flat_map(|recorded| &recorded.elements) {
+                 if element.part.is_none() && element.command.is_some() {
+@@ -278,6 +284,7 @@ fn context_menu(
      body: &mut dyn FnMut(&mut Ui, &RibbonMenuRequest, &mut BodyCx<'_>),
  ) {
      let slot = id.with("context_menu");
@@ -18,7 +48,7 @@ index 0dc77e840..da5c3faa3 100644
      let frame = ui.ctx().cumulative_frame_nr();
      let held = with_session(ui.ctx(), slot, |held: &mut HeldMenu| {
          // A frame without the ribbon closed its menu with it: the request must not open the menu again when the
-@@ -291,7 +293,14 @@ fn context_menu(
+@@ -291,7 +298,14 @@ fn context_menu(
          held.frame = frame;
          held.menu.clone()
      });
@@ -34,7 +64,7 @@ index 0dc77e840..da5c3faa3 100644
      let opener = match asker {
          Asker::Strip => openers.strip,
          Asker::Row => openers.row,
-@@ -310,6 +319,7 @@ fn context_menu(
+@@ -310,9 +324,45 @@ fn context_menu(
      }
      if !open {
          with_session(ui.ctx(), slot, |held: &mut HeldMenu| held.menu = None);
@@ -42,7 +72,53 @@ index 0dc77e840..da5c3faa3 100644
      }
  }
  
-@@ -346,7 +356,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
++/// The context menu of an overflow item belongs to the overflow's layer family.
++/// Drawing it here keeps the overflow visible while the menu takes focus and input.
++fn overflow_context_menu(
++    ui: &mut Ui,
++    id: Id,
++    body: &mut dyn FnMut(&mut Ui, &RibbonMenuRequest, &mut BodyCx<'_>),
++) {
++    use craft_ui::runtime::item_gate;
++    let ctx = ui.ctx().clone();
++    let pending = item_gate::take_clicked(&ctx).filter(|t| t.popup);
++    let slot = id.with("held");
++    let mut held = ctx.data(|d| d.get_temp::<(RibbonMenuRequest, item_gate::ItemTarget)>(slot));
++    if let Some(target) = pending {
++        let at = ctx.input(|i| i.pointer.interact_pos()).unwrap_or(ui.min_rect().center());
++        held = Some((RibbonMenuRequest { command: None, at }, target));
++    }
++    if let Some((request, target)) = held.clone() {
++        item_gate::set_menu_target(&ctx, Some(target));
++        let opener = ui.interact(ui.min_rect(), id.with("opener"), egui::Sense::hover());
++        let mut open = true;
++        let words = Env::of(ui).words::<RibbonWords>();
++        let shown = Menu::new(words.context_menu.clone())
++            .id(id)
++            .opened_by(&opener, Trigger::Manual)
++            .anchor(Anchor::Point(request.at))
++            .open(Bind::bound(&mut open))
++            .show(ui, |ui, cx| body(ui, &request, cx));
++        if !open || shown.output.closed.is_some() { held = None; }
++    }
++    ctx.data_mut(|d| {
++        if let Some(held) = held { d.insert_temp(slot, held); }
++        else { d.remove::<(RibbonMenuRequest, item_gate::ItemTarget)>(slot); }
++    });
++}
++
+ /// Each tab owns a stable scroll body below the ribbon, shared by its placement and its position query.
+ fn row_id(base: Id, key: &(impl Hash + Debug)) -> Id {
+     base.with(("ribbon.row", key))
+@@ -328,6 +378,7 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+     key: &T,
+     (icons, launcher): (RibbonLook, &IconId),
+     body: &mut impl FnMut(&mut RibbonRow<'_>, &T),
++    popup_menu: &mut dyn FnMut(&mut Ui),
+ ) -> RegionOutput {
+     let place = tabs.iter().position(|tab| tab.key == *key).unwrap_or(0) as f32;
+     Region::new()
+@@ -346,7 +397,9 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                  row => 3.0 * f32::from(row) + 2.0 * craft_ui::contract::Gap::Tight.points(ui),
              };
              let launcher_side = cx.style::<Region>().map_or(0.0, |style| style.title);
@@ -53,7 +129,7 @@ index 0dc77e840..da5c3faa3 100644
              let start = cx.style::<Region>().map_or(0.0, |style| style.start);
              // The row moves through the slide container's own offset, which places its body on a layer of its own.
              let _ = Region::slide(lead)
-@@ -374,11 +386,53 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
+@@ -374,11 +427,54 @@ fn show_row<T: Clone + Eq + Hash + Send + Sync + Debug + 'static>(
                                  launcher: launcher.clone(),
                                  chevron,
                                  owner,
@@ -96,6 +172,7 @@ index 0dc77e840..da5c3faa3 100644
 +                                        popup: Some(keys.to_vec()),
 +                                    };
 +                                    body(&mut again, key);
++                                    popup_menu(again.ui);
 +                                });
 +                            }
 +                            groups
@@ -109,7 +186,7 @@ index 0dc77e840..da5c3faa3 100644
                  })
                  .inner;
          })
-@@ -431,7 +485,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
+@@ -431,7 +527,21 @@ fn row_request(region: &RegionOutput, recorded: Option<&inspect::Recorded>) -> O
      match control {
          // A control's menu hangs from its middle, over the control.
          Some((element, rect)) => Some(RibbonMenuRequest { command: element.command.clone(), at: rect.center() }),
@@ -132,7 +209,7 @@ index 0dc77e840..da5c3faa3 100644
      }
  }
  
-@@ -448,6 +516,12 @@ impl<T> RibbonTab<T> {
+@@ -448,6 +558,12 @@ impl<T> RibbonTab<T> {
          RibbonTab { key, label: label.into(), role: TabRole::Standard }
      }
  
@@ -145,7 +222,7 @@ index 0dc77e840..da5c3faa3 100644
      /// Makes the tab a contextual one: it shows only while its context is on.
      pub fn contextual(mut self) -> Self {
          self.role = TabRole::Contextual;
-@@ -474,6 +548,16 @@ pub struct RibbonRow<'a> {
+@@ -474,6 +590,16 @@ pub struct RibbonRow<'a> {
      chevron: f32,
      /// The scrolling body the groups stand in: its content's extent says whether groups run past an edge.
      owner: Id,
@@ -618,10 +695,10 @@ index 61dc6fa6c..91557942a 100644
  
  /// Whether `part` is one of the bars' own parts (a track, its thumb or arrows, or the corner).
 diff --git a/crates/ui-contract/src/contract/label/step.rs b/crates/ui-contract/src/contract/label/step.rs
-index 4c926618d..b1211ed0f 100644
+index 4c926618d..86b61c8a2 100644
 --- a/crates/ui-contract/src/contract/label/step.rs
 +++ b/crates/ui-contract/src/contract/label/step.rs
-@@ -521,7 +521,61 @@ fn named_directly(env: &Env, container: Id) -> bool {
+@@ -521,7 +521,43 @@ fn named_directly(env: &Env, container: Id) -> bool {
  /// that scope's label is the visible text, so the control's own is not shown twice. A control in a row or grid inside
  /// the scope is part of the field's arrangement, as the accessibility tree has it (`ScopeNode::arranged`): the label
  /// names the group, and the control shows its own label. Every other leaf shows as it is.
@@ -656,25 +733,7 @@ index 4c926618d..b1211ed0f 100644
 +        {
 +            crate::runtime::item_gate::note_clicked(&ctx, entry);
 +        }
-+        // An item the user hid, in the "..." popover: its own menu brings it back (the ribbon's menu serves the row).
-+        if entry.popup {
-+            let hidden = crate::runtime::item_gate::hidden_in(&ctx, entry.group).contains(&entry.item);
-+            if hidden {
-+                let words = crate::runtime::item_gate::labels(&ctx);
-+                let at = (entry.group, entry.item);
-+                let menu_ctx = ctx.clone();
-+                out.response().clone().context_menu(|menu| {
-+                    if menu.button(words.show.as_str()).clicked() {
-+                        crate::runtime::item_gate::set_item_hidden(&menu_ctx, at.0, at.1, false);
-+                        menu.close();
-+                    }
-+                    if menu.button(words.reset.as_str()).clicked() {
-+                        crate::runtime::item_gate::reset_hidden_items(&menu_ctx);
-+                        menu.close();
-+                    }
-+                });
-+            }
-+        }
++
 +    }
 +    crate::runtime::item_gate::leave(&ctx, entry, if ui.is_sizing_pass() { 0.0 } else { width });
 +    out
