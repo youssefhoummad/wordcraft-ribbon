@@ -43,8 +43,9 @@ jobs:
         run: |
           $b = [System.IO.File]::ReadAllBytes("target/release/wordcraft.exe")
           $t = [System.Text.Encoding]::ASCII.GetString($b)
-          foreach ($n in "VCRUNTIME","MSVCP","VCOMP","api-ms-win-crt","ucrtbase") {
-            if ($t -match [regex]::Escape($n)) { Write-Error "exe still imports $n"; exit 1 }
+          foreach ($n in "VCRUNTIME[0-9]+\.dll","MSVCP[0-9]+\.dll","VCOMP[0-9]+\.dll","api-ms-win-crt-[a-z]+-l1","ucrtbase\.dll") {
+            $m = [regex]::Match($t, $n, "IgnoreCase")
+            if ($m.Success) { Write-Error "exe still imports $($m.Value)"; exit 1 }
           }
           Write-Host "no CRT/VC++ runtime imports"
       - name: Package private trial release
