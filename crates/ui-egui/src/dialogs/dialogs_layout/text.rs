@@ -326,7 +326,7 @@ impl WordForm for ManualForm {
 // Language
 
 /// Proofing languages offered, by BCP 47 tag, with their English names (translated for display).
-pub const LANGUAGES: [(&str, &str); 38] = [
+pub const LANGUAGES: [(&str, &str); 9] = [
     ("en-US", "English (United States)"),
     ("en-GB", "English (United Kingdom)"),
     ("en-AU", "English (Australia)"),
@@ -335,36 +335,7 @@ pub const LANGUAGES: [(&str, &str); 38] = [
     ("en-IE", "English (Ireland)"),
     ("en-NZ", "English (New Zealand)"),
     ("en-ZA", "English (South Africa)"),
-    ("de-DE", "German (Germany)"),
-    ("fr-FR", "French (France)"),
-    ("es-ES", "Spanish (Spain)"),
-    ("es-MX", "Spanish (Mexico)"),
-    ("es-419", "Spanish (Latin America)"),
-    ("es-UY", "Spanish (Uruguay)"),
-    ("it-IT", "Italian"),
-    ("pt-BR", "Portuguese (Brazil)"),
-    ("pt-PT", "Portuguese (Portugal)"),
-    ("nl-NL", "Dutch"),
-    ("sv-SE", "Swedish"),
-    ("da-DK", "Danish"),
-    ("nb-NO", "Norwegian (Bokmål)"),
-    ("fi-FI", "Finnish"),
-    ("et-EE", "Estonian"),
-    ("pl-PL", "Polish"),
-    ("cs-CZ", "Czech"),
-    ("uk-UA", "Ukrainian"),
-    ("ru-RU", "Russian"),
-    ("sr-Cyrl-RS", "Serbian (Cyrillic)"),
-    ("sr-Latn-RS", "Serbian (Latin)"),
-    ("el-GR", "Greek"),
-    ("tr-TR", "Turkish"),
-    ("ja-JP", "Japanese"),
-    ("zh-CN", "Chinese (Simplified)"),
-    ("zh-TW", "Chinese (Traditional)"),
-    ("ko-KR", "Korean"),
-    ("id-ID", "Indonesian"),
     ("ar-SA", "Arabic"),
-    ("he-IL", "Hebrew"),
 ];
 
 /// The Language dialog's fields.

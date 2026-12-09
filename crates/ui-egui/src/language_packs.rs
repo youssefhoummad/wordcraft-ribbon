@@ -144,36 +144,7 @@ pub(crate) fn size_text(bytes: u64, format: &craft::i18n::Format) -> String {
 /// English names of the Language pack languages the Language dialog's list doesn't have, by the
 /// tag a document stores for them ([`crate::ribbon::tag_for_pack`]): every pack in the published
 /// index has a name in the interface language (CP4.3: Belarusian showed as Беларуская).
-pub(crate) const MORE_LANGUAGES: [(&str, &str); 28] = [
-    ("af-ZA", "Afrikaans"),
-    ("be-BY", "Belarusian"),
-    ("bg-BG", "Bulgarian"),
-    ("bs-BA", "Bosnian"),
-    ("ca-ES", "Catalan"),
-    ("ca-ES-valencia", "Catalan (Valencian)"),
-    ("cy-GB", "Welsh"),
-    ("eo", "Esperanto"),
-    ("fa-IR", "Persian"),
-    ("ga-IE", "Irish"),
-    ("gl-ES", "Galician"),
-    ("hi-IN", "Hindi"),
-    ("hu-HU", "Hungarian"),
-    ("hy-AM", "Armenian"),
-    ("is-IS", "Icelandic"),
-    ("ka-GE", "Georgian"),
-    ("lt-LT", "Lithuanian"),
-    ("lv-LV", "Latvian"),
-    ("mk-MK", "Macedonian"),
-    ("nn-NO", "Norwegian (Nynorsk)"),
-    ("ro-RO", "Romanian"),
-    ("sk-SK", "Slovak"),
-    ("sl-SI", "Slovenian"),
-    ("sq-AL", "Albanian"),
-    ("sw-KE", "Swahili"),
-    ("ta-IN", "Tamil"),
-    ("th-TH", "Thai"),
-    ("vi-VN", "Vietnamese"),
-];
+pub(crate) const MORE_LANGUAGES: [(&str, &str); 0] = [];
 
 /// The language a pack is for, in the interface language (`Dutch`, `Serbian (Latin)`): the name
 /// of the tag text in it is marked with ([`crate::ribbon::tag_for_pack`]), as the status bar and

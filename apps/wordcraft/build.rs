@@ -28,6 +28,7 @@ fn main() {
     };
     println!("cargo:rerun-if-changed=../../assets/app-icon/wordcraft.ico");
     println!("cargo:rerun-if-changed=../../assets/app-icon/wordcraft-nightly.ico");
+    println!("cargo:rerun-if-changed=../../assets/app-icon/wordcraft-document.ico");
     println!("cargo:rerun-if-env-changed=WORDCRAFT_REQUIRE_WINRES");
     println!("cargo:rerun-if-env-changed=WORDCRAFT_VERSION");
     let built_version = if nightly {
@@ -54,6 +55,8 @@ fn main() {
         .set("LegalCopyright", "Copyright (c) the WordCraft authors. MIT OR Apache-2.0.")
         .set("OriginalFilename", "wordcraft.exe")
         .set("InternalName", "wordcraft");
+    // The document file-type icon (for the .docx association: `wordcraft.exe,1`).
+    res.set_icon_with_id("../../assets/app-icon/wordcraft-document.ico", "2");
     if nightly {
         // The Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);

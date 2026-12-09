@@ -8,24 +8,12 @@ use serde_json::Value;
 use super::{Ui, WordApp, json};
 
 /// The proofing languages the Language menu offers: tag and English name (translated when drawn).
-pub(crate) const PROOFING_LANGUAGES: [(&str, &str); 17] = [
+pub(crate) const PROOFING_LANGUAGES: [(&str, &str); 5] = [
     ("en-US", "English (United States)"),
     ("en-GB", "English (United Kingdom)"),
     ("en-AU", "English (Australia)"),
     ("en-CA", "English (Canada)"),
-    ("pl-PL", "Polish"),
-    ("pt-BR", "Portuguese (Brazil)"),
-    ("it-IT", "Italian"),
-    ("hr-HR", "Croatian"),
-    ("tr-TR", "Turkish"),
-    ("ru-RU", "Russian"),
-    ("cs-CZ", "Czech"),
-    ("id-ID", "Indonesian"),
-    ("hi-IN", "Hindi"),
-    ("es-ES", "Spanish (Spain)"),
-    ("es-MX", "Spanish (Mexico)"),
-    ("es-419", "Spanish (Latin America)"),
-    ("es-UY", "Spanish (Uruguay)"),
+    ("ar-SA", "Arabic"),
 ];
 
 /// Every language WordCraft has an English name for, by tag: the Language menu's short list, the
@@ -90,7 +78,15 @@ fn pack_languages(available: bool) -> Vec<(String, String)> {
     let installed = wordcraft_engine::packs::installed().into_iter().map(|i| (i.locale, i.name));
     let index: Vec<(String, String)> =
         if available { wordcraft_engine::packs::available().into_iter().map(|p| (p.locale, p.name)).collect() } else { Vec::new() };
-    installed.chain(index).map(|(locale, name)| (tag_for_pack(&locale), name)).collect()
+    // Only English and Arabic are offered.
+    installed
+        .chain(index)
+        .map(|(locale, name)| (tag_for_pack(&locale), name))
+        .filter(|(tag, _)| {
+            let lang = tag.split('-').next().unwrap_or("");
+            lang.eq_ignore_ascii_case("en") || lang.eq_ignore_ascii_case("ar")
+        })
+        .collect()
 }
 
 /// Review › Language's and the status bar's short list, as (tag, English name): the languages
