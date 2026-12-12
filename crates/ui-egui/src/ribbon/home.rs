@@ -25,6 +25,7 @@ use crate::colors::{Remember, Target};
 
 pub(super) fn paragraph_tools_label() -> String {
     if crate::i18n::current().code() == "ar" { "أدوات الفقرة".to_string() } else { tl!("Paragraph Tools").to_string() }
+}
 /// A wheel run in a ribbon combo box, kept between passes until the picker commits or cancels it.
 #[derive(Clone)]
 struct WheelRun {
