@@ -1,6 +1,11 @@
 name: Build Windows (one-line ribbon)
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish a prerelease. Turn off to build the exe only."
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths-ignore: ["**.md", ".github/workflows/screenshot.yml", ".github/workflows/inspect-ui.yml", ".github/workflows/build-windows.yml", ".github/workflows/sync-upstream.yml"]
@@ -71,6 +76,7 @@ jobs:
           path: dist/WordCraft-0.20.1-ribbon.11-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
+        if: github.event_name == 'push' || inputs.publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
