@@ -22,7 +22,7 @@ mod draw;
 mod galleries;
 mod home;
 mod simple;
-mod insert;
+pub(crate) mod insert;
 mod language;
 mod layout;
 mod mailings;
@@ -98,6 +98,9 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     context_menu::sync_hidden(app, ui.ctx());
     RIBBON_WIDTH.store(ui.available_width().to_bits(), std::sync::atomic::Ordering::Relaxed);
     if app.session.view.read_mode {
+        if !ui.is_sizing_pass() {
+            app.chrome.ribbon_context_menu = false;
+        }
         reading_toolbar(app, ui);
         return no_ribbon();
     }
@@ -180,10 +183,14 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     let qat_shown = app.ui.quick_access_toolbar;
     // The collapse state is written through `ui.collapseRibbon`, the one write path, when the strip toggles it.
     let mut collapsed = app.ui.ribbon_collapsed;
+    let context_open = std::cell::Cell::new(false);
     let out = Ribbon::new(tl!("Ribbon").to_string(), &tabs, Bind::given(app.ui.tab.clone()))
         .trailing(&ends)
         .minimised(Bind::bound(&mut collapsed))
-        .context_menu(&mut |ui, request, _| context_menu::rows(ui, request, &qat, qat_shown))
+        .context_menu(&mut |ui, request, _| {
+            context_open.set(true);
+            context_menu::rows(ui, request, &qat, qat_shown);
+        })
         // Large icons 36 points square and every other icon 17 (`RIBBON_LOOK`), and the dialog
         // launcher as a small corner arrow, as the old ribbon drew it.
         .look(RIBBON_LOOK)
@@ -217,6 +224,9 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
         // Not the Foreground order, where the popups are: a dropdown opened from the ribbon must draw over this shadow.
         let layer = egui::LayerId::new(egui::Order::Middle, egui::Id::new("ribbon-shadow"));
         ui.ctx().layer_painter(layer).add(egui::Shape::mesh(mesh));
+    }
+    if !ui.is_sizing_pass() {
+        app.chrome.ribbon_context_menu = context_open.get();
     }
     if collapsed != app.ui.ribbon_collapsed {
         let _ = app.run("ui.collapseRibbon", json!({}));
