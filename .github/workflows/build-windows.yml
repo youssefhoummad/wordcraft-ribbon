@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths-ignore: ["**.md", ".github/workflows/screenshot.yml", ".github/workflows/inspect-ui.yml", ".github/workflows/build-windows.yml"]
+    paths-ignore: ["**.md", ".github/workflows/screenshot.yml", ".github/workflows/inspect-ui.yml", ".github/workflows/build-windows.yml", ".github/workflows/sync-upstream.yml"]
 permissions:
   contents: write
 jobs:
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create ribbon-trial-9 dist/WordCraft-0.19.1-ribbon.9-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.9 trial" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02), on top of trial 8 (which is on main). Source commit: $GITHUB_SHA. Round 8: thinner scrollbars (10 pt, for every scrollbar); the one-line ribbon is 2 px taller; Clear Formatting sits with Bold/Italic/Underline/Strikethrough; Design Page Borders has a new icon; Layout Text Direction shows its full label; View Ruler and Navigation Pane are icon buttons; Dark Mode shows System/Light/Dark directly; Quick Access and title-bar buttons are slightly bigger. NOT verified: the Windows title bar, and how the scrollbar looks on Windows (measured only in Linux CI screenshots). Unsigned custom build; extract the ZIP and run wordcraft.exe."..." button with a down arrow instead of the edge arrow; Citations labels are shown in full; the scrollbar is thinner (about 12 px); automatic updates are turned off (this build never offers the upstream update); About now shows 0.19.1-ribbon.9 instead of 0.18.1. NOT verified: the Windows title bar (Windows-only code, Linux CI cannot show it). Everything else checked in Linux CI Arabic screenshots only. Unsigned custom build; extract the ZIP and run wordcraft.exe."
+          gh release create "ribbon-trial-9-run$GITHUB_RUN_NUMBER" dist/WordCraft-0.19.1-ribbon.9-windows-x64.zip --target "$GITHUB_SHA" --prerelease --title "WordCraft 0.19.1-ribbon.9 trial (build $GITHUB_RUN_NUMBER)" --notes "Windows x64 trial, built on upstream storytold/wordcraft main 647e7261 (2026-12-02), on top of trial 8 (which is on main). Source commit: $GITHUB_SHA. Round 8: thinner scrollbars (10 pt, for every scrollbar); the one-line ribbon is 2 px taller; Clear Formatting sits with Bold/Italic/Underline/Strikethrough; Design Page Borders has a new icon; Layout Text Direction shows its full label; View Ruler and Navigation Pane are icon buttons; Dark Mode shows System/Light/Dark directly; Quick Access and title-bar buttons are slightly bigger. NOT verified: the Windows title bar, and how the scrollbar looks on Windows (measured only in Linux CI screenshots). Unsigned custom build; extract the ZIP and run wordcraft.exe."..." button with a down arrow instead of the edge arrow; Citations labels are shown in full; the scrollbar is thinner (about 12 px); automatic updates are turned off (this build never offers the upstream update); About now shows 0.19.1-ribbon.9 instead of 0.18.1. NOT verified: the Windows title bar (Windows-only code, Linux CI cannot show it). Everything else checked in Linux CI Arabic screenshots only. Unsigned custom build; extract the ZIP and run wordcraft.exe."
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows
