@@ -65,7 +65,7 @@ jobs:
           Source commit: $env:GITHUB_SHA
           Extract the entire folder, then open wordcraft.exe.
           This is an unsigned custom build, not a Microsoft product.
-          Built on upstream WordCraft v0.20.1 (f2e6403b) with the one-line ribbon.
+          Built on upstream WordCraft v0.21.0 with the one-line ribbon.
           Exact parity with current Word for the web is NOT verified.
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
           Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.21.0-ribbon.12-windows-x64.zip
