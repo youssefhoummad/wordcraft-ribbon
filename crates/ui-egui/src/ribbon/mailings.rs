@@ -3,19 +3,24 @@ use super::{WordApp, json};
 use craft::behavior::IconId;
 use craft::keymap::CommandRef;
 use craft::menu::{RibbonGroup, RibbonRow};
-use craft::ui::buttons::{Arrangement, Button, IconButton};
+use craft::ui::buttons::{Button, IconButton};
 use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
 use craft::ui::layout_components::{Row, Stack};
 use craft::ui::menu::MenuItem;
 use craft::ui::text::NumberField;
 
+/// A label on one line: the catalog's wording with its line break turned into a space, so the button is
+/// one row tall like the other tabs' buttons.
+fn one_line(label: &str) -> String {
+    label.replace('\n', " ")
+}
+
 pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Create", crate::tl!("Create"), IconId::new("envelope").into()).inline(), |ui| {
         for (key, label, id) in [("envelope", "Envelopes", "mailings.envelopes"), ("labels", "Labels", "mailings.labels")] {
             Button::command(CommandRef::with_params(id, json!({})))
-                .label(crate::tl!(label))
+                .label(one_line(crate::tl!(label)))
                 .icon(crate::icons::spec(key))
-                .arrangement(Arrangement::Stacked)
                 .show(ui);
         }
     });
@@ -23,10 +28,9 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         // The kinds of merge document the engine makes, the current one marked.
         menu_button(
             ui,
-            Button::new(crate::tl!("Start Mail\nMerge"))
+            Button::new(one_line(crate::tl!("Start Mail\nMerge")))
                 .icon(IconId::new("mailMerge"))
-                .tooltip(crate::tl!("Start Mail Merge"))
-                .arrangement(Arrangement::Stacked),
+                .tooltip(crate::tl!("Start Mail Merge")),
             crate::tl!("Start Mail Merge"),
             Some("mailings.start"),
             |ui, _| {
@@ -50,10 +54,9 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
         // The command needs data, so the button offers the two ways to give it (#240).
         menu_button(
             ui,
-            Button::new(crate::tl!("Select\nRecipients"))
+            Button::new(one_line(crate::tl!("Select\nRecipients")))
                 .icon(IconId::new("recipients"))
-                .tooltip(crate::tl!("Select Recipients"))
-                .arrangement(Arrangement::Stacked),
+                .tooltip(crate::tl!("Select Recipients")),
             crate::tl!("Select Recipients"),
             None,
             |ui, _| {
@@ -64,9 +67,8 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             },
         );
         Button::command(CommandRef::with_params("mailings.editRecipients", json!({})))
-            .label(crate::tl!("Edit\nRecipient List"))
+            .label(one_line(crate::tl!("Edit\nRecipient List")))
             .icon(IconId::new("editRecipients"))
-            .arrangement(Arrangement::Stacked)
             .show(ui);
     });
     row.group(RibbonGroup::new("Write & Insert Fields", crate::tl!("Write & Insert Fields"), crate::icons::spec("mergeField")).inline(), |ui| {
@@ -77,9 +79,8 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
             ("mergeField", "Insert Merge\nField", "mailings.insertField"),
         ] {
             Button::command(CommandRef::with_params(id, json!({})))
-                .label(crate::tl!(label))
+                .label(one_line(crate::tl!(label)))
                 .icon(crate::icons::spec(key))
-                .arrangement(Arrangement::Stacked)
                 .show(ui);
         }
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
@@ -105,9 +106,8 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     });
     row.group(RibbonGroup::new("Preview Results", crate::tl!("Preview Results"), crate::icons::spec("preview")).inline(), |ui| {
         Button::command(CommandRef::with_params("mailings.preview", json!({})))
-            .label(crate::tl!("Preview\nResults"))
+            .label(one_line(crate::tl!("Preview\nResults")))
             .icon(crate::icons::spec("preview"))
-            .arrangement(Arrangement::Stacked)
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             Row::new().show(ui, |ui, _| {
@@ -136,10 +136,9 @@ pub(super) fn mailings(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     row.group(RibbonGroup::new("Finish", crate::tl!("Finish"), IconId::new("finish").into()).inline(), |ui| {
         menu_button(
             ui,
-            Button::new(crate::tl!("Finish &\nMerge"))
+            Button::new(one_line(crate::tl!("Finish &\nMerge")))
                 .icon(IconId::new("finish"))
-                .tooltip(crate::tl!("Finish & Merge"))
-                .arrangement(Arrangement::Stacked),
+                .tooltip(crate::tl!("Finish & Merge")),
             crate::tl!("Finish & Merge"),
             Some("mailings.finish"),
             |ui, _| {
