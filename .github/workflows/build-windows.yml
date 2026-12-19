@@ -70,70 +70,10 @@ jobs:
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
           Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.21.0-ribbon.14-windows-x64.zip
           Get-FileHash dist/WordCraft-0.21.0-ribbon.14-windows-x64.zip -Algorithm SHA256 | Format-List
-      - name: Capture the window (log, styles and Win32 frame)
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force shots | Out-Null
-          $exe = "dist\WordCraft-ribbon-trial\wordcraft.exe"
-          $p = Start-Process -FilePath $exe -ArgumentList '--sample' -PassThru -RedirectStandardError shots\app.err.log -RedirectStandardOutput shots\app.out.log
-          Start-Sleep -Seconds 40
-          Add-Type -AssemblyName System.Drawing
-          Add-Type -TypeDefinition @"
-          using System;
-          using System.Drawing;
-          using System.Runtime.InteropServices;
-          using System.Text;
-          public class Cap {
-            public delegate bool EnumProc(IntPtr h, IntPtr l);
-            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
-            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
-            [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int index);
-            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
-            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
-            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-            public static IntPtr[] OfPid(uint pid) {
-              var found = new System.Collections.ArrayList();
-              EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) found.Add(h); return true; }, IntPtr.Zero);
-              return (IntPtr[])found.ToArray(typeof(IntPtr));
-            }
-            public static string Text(IntPtr h) { var sb = new StringBuilder(512); GetWindowTextW(h, sb, 512); return sb.ToString(); }
-            public static string Cls(IntPtr h) { var sb = new StringBuilder(256); GetClassNameW(h, sb, 256); return sb.ToString(); }
-            public static string Styles(IntPtr h) { return "style=0x" + GetWindowLong(h, -16).ToString("X8") + " exstyle=0x" + GetWindowLong(h, -20).ToString("X8"); }
-            public static string Save(IntPtr h, string path, bool screen) {
-              RECT r; GetWindowRect(h, out r);
-              int w = r.Right - r.Left, ht = r.Bottom - r.Top;
-              if (w <= 0 || ht <= 0) return "empty";
-              using (var bmp = new Bitmap(w, ht)) {
-                using (var g = Graphics.FromImage(bmp)) {
-                  if (screen) { g.CopyFromScreen(r.Left, r.Top, 0, 0, new Size(w, ht)); }
-                  else { IntPtr hdc = g.GetHdc(); PrintWindow(h, hdc, 2); g.ReleaseHdc(hdc); }
-                }
-                bmp.Save(path);
-              }
-              return w + "x" + ht;
-            }
-          }
-          "@ -ReferencedAssemblies System.Drawing
-          $i = 0
-          foreach ($h in [Cap]::OfPid([uint32]$p.Id)) {
-            $r = New-Object Cap+RECT
-            [void][Cap]::GetWindowRect($h, [ref]$r)
-            Write-Host "window $i class=$([Cap]::Cls($h)) title=$([Cap]::Text($h)) visible=$([Cap]::IsWindowVisible($h)) rect=$($r.Left),$($r.Top),$($r.Right),$($r.Bottom) $([Cap]::Styles($h))"
-            Write-Host "  print: $( [Cap]::Save($h, "shots\win-$i-print.png", $false) )  screen: $( [Cap]::Save($h, "shots\win-$i-screen.png", $true) )"
-            $i++
-          }
-          Stop-Process -Id $p.Id -Force
-          Get-Content shots\app.err.log -Tail 20
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: |
-            dist/WordCraft-0.21.0-ribbon.14-windows-x64.zip
-            shots
+          path: dist/WordCraft-0.21.0-ribbon.14-windows-x64.zip
           compression-level: 0
       - name: Publish private trial release
         if: github.event_name == 'push' || inputs.publish
