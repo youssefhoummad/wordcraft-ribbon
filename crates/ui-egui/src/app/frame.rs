@@ -4,7 +4,7 @@ use craft::theme::variant::Tone;
 use craft::ui::bars::StatusMessage;
 use craft::ui::contract::Bind;
 use craft::ui::runtime::env::ShellRegions;
-use craft::ui::shell::{AppShell, ScreenModeSet, Slot, SlotSize};
+use craft::ui::shell::{AppShell, PageKind, ScreenModeSet, Slot, SlotSize};
 
 use crate::i18n;
 use crate::language_packs;
@@ -100,6 +100,9 @@ impl WordApp {
             .screen_mode(Bind::given(mode))
             .dropped(Bind::given(dropped))
             .window_title(self.window_title())
+            // The File page keeps the title bar above it: the bar stays drawn and its title never slides under the
+            // window's top edge, and the page takes the room below it instead of a band over it.
+            .page_kind(PageKind::BelowTitle)
             .page(self.ui.backstage, crate::backstage::scope(), |_| None, crate::backstage::show)
             .title_bar(WordApp::title_bar_slot_version, chrome::title_bar::show)
             .top(Slot::new("screenBar").screen_bar(), WordApp::screen_bar_slot_version, chrome::screen_bar::show)

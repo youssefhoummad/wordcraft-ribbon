@@ -315,20 +315,21 @@ jobs:
             $g.Dispose(); $bmp.Dispose()
             Write-Host "  $name print=$ok size=$($r[2])x$($r[3])"
           }
+          $script:n = 0
           function Ctl($method, $params) {
-            $client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 7981)
-            $stream = $client.GetStream()
-            $writer = New-Object System.IO.StreamWriter($stream)
-            $reader = New-Object System.IO.StreamReader($stream)
-            $writer.WriteLine((@{ id = 1; method = $method; params = $params } | ConvertTo-Json -Compress))
-            $writer.Flush()
-            $line = $reader.ReadLine()
+            $script:n++
+            $script:writer.WriteLine((@{ id = $script:n; method = $method; params = $params } | ConvertTo-Json -Compress))
+            $script:writer.Flush()
+            $line = $script:reader.ReadLine()
             Write-Host "  ctl $method -> $line"
-            $client.Close()
           }
           $h = [Cap]::Main([uint32]$p.Id)
           Write-Host "main window class=$([Cap]::Cls($h)) title=$([Cap]::Text($h)) $([Cap]::Styles($h))"
           Shot $h 'win-document'
+          $client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 7981)
+          $script:stream = $client.GetStream()
+          $script:writer = New-Object System.IO.StreamWriter($script:stream)
+          $script:reader = New-Object System.IO.StreamReader($script:stream)
           Ctl 'auth' @{ token = $token }
           Ctl 'ui.backstage' @{ value = $true }
           Start-Sleep -Seconds 4
