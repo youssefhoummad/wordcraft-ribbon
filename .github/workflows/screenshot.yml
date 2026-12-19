@@ -269,7 +269,8 @@ jobs:
           Expand-Archive -Path $zip.FullName -DestinationPath app -Force
           $exe = (Get-ChildItem -Recurse app -Filter wordcraft.exe | Select-Object -First 1).FullName
           Write-Host "exe: $exe"
-          $p = Start-Process -FilePath $exe -ArgumentList '--sample' -PassThru -RedirectStandardError shots\app.err.log -RedirectStandardOutput shots\app.out.log
+          $token = 'abababababababababababababababababababababababababababababababab'
+          $p = Start-Process -FilePath $exe -ArgumentList '--sample','--control','7981','--control-token',$token -PassThru -RedirectStandardError shots\app.err.log -RedirectStandardOutput shots\app.out.log
           Start-Sleep -Seconds 40
           Add-Type -AssemblyName System.Drawing
           Add-Type -TypeDefinition @"
@@ -293,34 +294,50 @@ jobs:
               EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) found.Add(h); return true; }, IntPtr.Zero);
               return (IntPtr[])found.ToArray(typeof(IntPtr));
             }
+            public static IntPtr Main(uint pid) {
+              foreach (IntPtr h in OfPid(pid)) { RECT r; GetWindowRect(h, out r); if (IsWindowVisible(h) && (r.Right - r.Left) > 400 && (r.Bottom - r.Top) > 300) return h; }
+              return IntPtr.Zero;
+            }
             public static int[] Rect(IntPtr h) { RECT r; GetWindowRect(h, out r); return new int[] { r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top }; }
             public static string Text(IntPtr h) { var sb = new StringBuilder(512); GetWindowTextW(h, sb, 512); return sb.ToString(); }
             public static string Cls(IntPtr h) { var sb = new StringBuilder(256); GetClassNameW(h, sb, 256); return sb.ToString(); }
             public static string Styles(IntPtr h) { return "style=0x" + GetWindowLong(h, -16).ToString("X8") + " exstyle=0x" + GetWindowLong(h, -20).ToString("X8"); }
           }
           "@
-          $i = 0
-          foreach ($h in [Cap]::OfPid([uint32]$p.Id)) {
+          function Shot($h, $name) {
             $r = [Cap]::Rect($h)
-            Write-Host "window $i class=$([Cap]::Cls($h)) title=$([Cap]::Text($h)) visible=$([Cap]::IsWindowVisible($h)) rect=$($r[0]),$($r[1]) size=$($r[2])x$($r[3]) $([Cap]::Styles($h))"
-            if ($r[2] -gt 50 -and $r[3] -gt 50) {
-              $bmp = New-Object System.Drawing.Bitmap($r[2], $r[3])
-              $g = [System.Drawing.Graphics]::FromImage($bmp)
-              $hdc = $g.GetHdc()
-              $ok = [Cap]::PrintWindow($h, $hdc, 2)
-              $g.ReleaseHdc($hdc)
-              $bmp.Save("$PWD\shots\win-$i-print.png")
-              $g.Dispose(); $bmp.Dispose()
-              Write-Host "  print=$ok"
-              $bmp2 = New-Object System.Drawing.Bitmap($r[2], $r[3])
-              $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
-              try { $g2.CopyFromScreen($r[0], $r[1], 0, 0, (New-Object System.Drawing.Size($r[2], $r[3]))); $bmp2.Save("$PWD\shots\win-$i-screen.png"); Write-Host "  screen saved" } catch { Write-Host "  screen failed: $_" }
-              $g2.Dispose(); $bmp2.Dispose()
-            }
-            $i++
+            $bmp = New-Object System.Drawing.Bitmap($r[2], $r[3])
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $hdc = $g.GetHdc()
+            $ok = [Cap]::PrintWindow($h, $hdc, 2)
+            $g.ReleaseHdc($hdc)
+            $bmp.Save("$PWD\shots\$name.png")
+            $g.Dispose(); $bmp.Dispose()
+            Write-Host "  $name print=$ok size=$($r[2])x$($r[3])"
           }
+          function Ctl($method, $params) {
+            $client = New-Object System.Net.Sockets.TcpClient('127.0.0.1', 7981)
+            $stream = $client.GetStream()
+            $writer = New-Object System.IO.StreamWriter($stream)
+            $reader = New-Object System.IO.StreamReader($stream)
+            $writer.WriteLine((@{ id = 1; method = $method; params = $params } | ConvertTo-Json -Compress))
+            $writer.Flush()
+            $line = $reader.ReadLine()
+            Write-Host "  ctl $method -> $line"
+            $client.Close()
+          }
+          $h = [Cap]::Main([uint32]$p.Id)
+          Write-Host "main window class=$([Cap]::Cls($h)) title=$([Cap]::Text($h)) $([Cap]::Styles($h))"
+          Shot $h 'win-document'
+          Ctl 'auth' @{ token = $token }
+          Ctl 'ui.backstage' @{ value = $true }
+          Start-Sleep -Seconds 4
+          Shot $h 'win-backstage'
+          Ctl 'ui.backstage' @{ value = $false }
+          Start-Sleep -Seconds 2
+          Shot $h 'win-back'
           Stop-Process -Id $p.Id -Force
-          Get-Content shots\app.err.log -Tail 20
+          Get-Content shots\app.err.log -Tail 10
       - uses: actions/upload-artifact@v4
         if: always()
         with:
