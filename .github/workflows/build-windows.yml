@@ -70,10 +70,22 @@ jobs:
           "@ | Set-Content dist/WordCraft-ribbon-trial/README.txt
           Compress-Archive -Path dist/WordCraft-ribbon-trial -DestinationPath dist/WordCraft-0.21.0-ribbon.13-windows-x64.zip
           Get-FileHash dist/WordCraft-0.21.0-ribbon.13-windows-x64.zip -Algorithm SHA256 | Format-List
+      - name: Capture the window (control port)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $exe = "dist\WordCraft-ribbon-trial\wordcraft.exe"
+          $p = Start-Process -FilePath $exe -ArgumentList '--sample','--control','7981','--control-token','abababababababababababababababababababababababababababababababab' -PassThru
+          Start-Sleep -Seconds 30
+          python ci/ctl_shots.py 7981 abababababababababababababababababababababababababababababababab shots
+          Stop-Process -Id $p.Id -Force
       - uses: actions/upload-artifact@v4
         with:
           name: wordcraft-windows-zip
-          path: dist/WordCraft-0.21.0-ribbon.13-windows-x64.zip
+          path: |
+            dist/WordCraft-0.21.0-ribbon.13-windows-x64.zip
+            shots
           compression-level: 0
       - name: Publish private trial release
         if: github.event_name == 'push' || inputs.publish
